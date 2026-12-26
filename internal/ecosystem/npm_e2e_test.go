@@ -97,7 +97,12 @@ func e2eTry(t *testing.T, e Ecosystem, r Request) (stage, out string) {
 	write(repro, p.RunFiles)
 	os.MkdirAll(filepath.Join(work, "repro"), 0o755)
 	os.Chmod(tmp, 0o755)
-	os.Chmod(work, 0o777)
+	filepath.WalkDir(work, func(p string, d os.DirEntry, err error) error {
+		if err == nil && d.IsDir() {
+			os.Chmod(p, 0o777)
+		}
+		return nil
+	})
 	for _, s := range p.Steps {
 		if out, err = e2eDocker(t.Context(), work, s, r.Runtime, ""); err != nil {
 			return s.Name, out
