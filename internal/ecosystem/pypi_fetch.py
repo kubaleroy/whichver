@@ -411,8 +411,10 @@ def main():
     # everything of the setup.py era.
     base = ["setuptools", "wheel"]
     since = max(BEFORE, "2021-08-20T00:00:00Z") if BEFORE else ""
-    if BEFORE and BEFORE < "2021-08-20":
-        base = ["setuptools<58", "wheel"]
+    if BEFORE and BEFORE < "2020-03-08":
+        base = ["setuptools<46", "wheel"]  # 46 dropped Feature
+    elif BEFORE and BEFORE < "2021-08-20":
+        base = ["setuptools<58", "wheel"]  # 58 dropped use_2to3
     have = {canonicalize_name(r.name) for r in build_reqs}
     want = [r for r in build_reqs if canonicalize_name(r.name) not in ("setuptools", "distribute")] + \
            [Requirement(b) for b in base if b != "wheel" or "wheel" not in have]

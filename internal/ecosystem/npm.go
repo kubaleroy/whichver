@@ -300,6 +300,8 @@ func (npm) Runtimes(r model.Release) []Runtime {
 	return out
 }
 
+var npmHyphenRE = regexp.MustCompile(`(\S+)\s+-\s+(\S+)`)
+
 var npmCompRE = regexp.MustCompile(`(>=|<=|>|<|=|\^|~>?)?\s*v?(\d{1,6}|[xX*])(?:\.(\d{1,6}|[xX*]))?(?:\.(\d{1,6}|[xX*]))?[\w.+-]*`)
 
 // nodeSatisfies is a rough npm range check, good enough to order runtimes. The
@@ -309,7 +311,7 @@ func nodeSatisfies(rng string, major, minor int) bool {
 	have := [3]int{major, minor, patch}
 	cmp := func(b [3]int) int { return slices.Compare(have[:], b[:]) }
 	for _, alt := range strings.Split(rng, "||") {
-		alt = strings.ReplaceAll(alt, " - ", " <=")
+		alt = npmHyphenRE.ReplaceAllString(alt, ">=$1 <=$2")
 		ok, any := true, false
 		for _, m := range npmCompRE.FindAllStringSubmatch(alt, -1) {
 			any = true
