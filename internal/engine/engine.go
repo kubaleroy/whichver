@@ -360,8 +360,8 @@ func (r *run) attempt(ctx context.Context, rel model.Release, rt ecosystem.Runti
 	if err != nil {
 		return fail(err)
 	}
-	if plan.Run.Network {
-		return fail(errors.New("internal error: the reproducer must not get network access"))
+	if err := checkNetwork(plan); err != nil {
+		return fail(err)
 	}
 	ids := map[string]string{}
 	for _, s := range append([]ecosystem.Step{plan.Run}, plan.Steps...) {
@@ -446,6 +446,22 @@ func (r *run) attempt(ctx context.Context, rel model.Release, rt ecosystem.Runti
 		}
 	}
 	return a, false, nil
+}
+
+// checkNetwork refuses plans in which package code could reach the network,
+// directly or by leaving something behind for a later download step to run.
+func checkNetwork(p ecosystem.Plan) error {
+	offline := false
+	for _, s := range p.Steps {
+		if s.Network && offline {
+			return fmt.Errorf("internal error: the %s step would download after package code has run", s.Name)
+		}
+		offline = offline || !s.Network
+	}
+	if p.Run.Network {
+		return errors.New("internal error: the reproducer must not get network access")
+	}
+	return nil
 }
 
 var flakyRE = regexp.MustCompile(`ETIMEDOUT|ECONNRESET|ECONNREFUSED|EAI_AGAIN|ENOTFOUND|socket hang up|\b(?:429|502|503|504)\b|[Tt]emporary failure|timed? ?out|Connection reset`)

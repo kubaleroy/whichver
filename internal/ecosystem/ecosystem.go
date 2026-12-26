@@ -108,11 +108,13 @@ func Get(name string) (Ecosystem, error) {
 	return nil, fmt.Errorf("unknown ecosystem %q (known: %s)", name, strings.Join(Names(), ", "))
 }
 
-// Names lists the registered ecosystems.
+// Names lists the registered ecosystems, without their aliases.
 func Names() []string {
 	var n []string
-	for k := range registry {
-		n = append(n, k)
+	for k, e := range registry {
+		if k == e.Name() {
+			n = append(n, k)
+		}
 	}
 	sort.Strings(n)
 	return n

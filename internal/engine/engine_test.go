@@ -335,3 +335,19 @@ func TestVersionRangeDoesNotClaimOlderReleases(t *testing.T) {
 		t.Errorf("got %+v", rep.Intervals)
 	}
 }
+
+func TestPackageCodeNeverPrecedesNetwork(t *testing.T) {
+	down, build := ecosystem.Step{Name: "install", Network: true}, ecosystem.Step{Name: "build"}
+	for _, c := range []struct {
+		p  ecosystem.Plan
+		ok bool
+	}{
+		{ecosystem.Plan{Steps: []ecosystem.Step{down, down, build, build}}, true},
+		{ecosystem.Plan{Steps: []ecosystem.Step{down, build, down}}, false},
+		{ecosystem.Plan{Run: ecosystem.Step{Network: true}}, false},
+	} {
+		if err := checkNetwork(c.p); (err == nil) != c.ok {
+			t.Errorf("%+v: %v", c.p, err)
+		}
+	}
+}

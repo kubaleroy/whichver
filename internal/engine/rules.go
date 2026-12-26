@@ -129,8 +129,8 @@ func noVerdict(o sandbox.Outcome) string {
 
 var errorRE = regexp.MustCompile(`^(?:Uncaught )?(?:Error|[A-Za-z_][\w.]*(?:Error|Exception|Exit|Interrupt))\b.*|^(?:npm (?:error|ERR!)|error|ERROR|fatal|panic)[:! ].*`)
 
-// noiseRE matches what Node.js prints after the error itself.
-var noiseRE = regexp.MustCompile(`^(?:Node\.js v\d[\w.-]*|[{}\]]+)$`)
+// noiseRE matches what Node.js and Rust print after the error itself.
+var noiseRE = regexp.MustCompile("^(?:Node\\.js v\\d[\\w.-]*|[{}\\]]+|note: .*RUST_BACKTRACE.*)$")
 
 // errorLine picks the line of a crash that tells a person most.
 func errorLine(b []byte) string {
