@@ -17,3 +17,5 @@ func processStart(pid int) (start string, alive bool) {
 }
 
 func bootID() string { return "" }
+
+func dieWithParent(*exec.Cmd) {}

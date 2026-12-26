@@ -33,6 +33,7 @@ type eventStream struct {
 	mu      sync.Mutex
 	watches map[string]*watch
 	quit    chan struct{} // ends the current stream
+	ended   chan struct{} // closed when that has happened
 }
 
 func (s *eventStream) add(name string) *watch {
@@ -44,23 +45,28 @@ func (s *eventStream) add(name string) *watch {
 	}
 	s.watches[name] = w
 	if s.quit == nil {
-		s.quit = make(chan struct{})
-		go s.follow(s.quit)
+		s.quit, s.ended = make(chan struct{}), make(chan struct{})
+		go s.follow(s.quit, s.ended)
 	}
 	return w
 }
 
 func (s *eventStream) remove(name string) {
 	s.mu.Lock()
-	defer s.mu.Unlock()
 	delete(s.watches, name)
+	var ended chan struct{}
 	if len(s.watches) == 0 && s.quit != nil {
 		close(s.quit)
-		s.quit = nil
+		s.quit, ended = nil, s.ended
+	}
+	s.mu.Unlock()
+	if ended != nil {
+		<-ended // whichver may exit right after this
 	}
 }
 
-func (s *eventStream) follow(quit chan struct{}) {
+func (s *eventStream) follow(quit, ended chan struct{}) {
+	defer close(ended)
 	for {
 		s.stream(quit)
 		select {
@@ -80,6 +86,7 @@ func (s *eventStream) stream(quit chan struct{}) {
 		"--filter=type=container", "--filter=label="+ownerLabel+"="+ownerID(),
 		"--filter=event=start", "--filter=event=oom", "--filter=event=die",
 		"--format={{json .}}")
+	dieWithParent(cmd) // if that hits too early, follow reconnects
 	out, err := cmd.StdoutPipe()
 	if err != nil || cmd.Start() != nil {
 		return

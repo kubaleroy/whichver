@@ -2,8 +2,10 @@ package sandbox
 
 import (
 	"os"
+	"os/exec"
 	"strconv"
 	"strings"
+	"syscall"
 )
 
 // processStart returns when a process started, "" if unknown, and whether it
@@ -31,3 +33,5 @@ func bootID() string {
 	ns, _ := os.Readlink("/proc/self/ns/pid")
 	return string(b) + ns
 }
+
+func dieWithParent(cmd *exec.Cmd) { cmd.SysProcAttr.Pdeathsig = syscall.SIGKILL }
