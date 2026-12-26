@@ -37,6 +37,8 @@ func TestDecide(t *testing.T) {
 		{"longer word", sandbox.Outcome{Stdout: []byte("whichver: affectedness\n")}, nil, model.Unknown, ""},
 		{"marker on stderr", sandbox.Outcome{Stderr: []byte("whichver: affected\n")}, nil, model.Unknown, ""},
 		{"nothing", sandbox.Outcome{}, nil, model.Unknown, "the script ended without giving a verdict"},
+		{"node crash with a code", sandbox.Outcome{ExitCode: 1, Stderr: []byte("node:internal/modules/cjs/loader:761\n      throw e;\n      ^\n\nError [ERR_PACKAGE_PATH_NOT_EXPORTED]: No \"exports\" main defined\n    at exportsNotFound (node:internal:315:10) {\n  code: 'ERR_PACKAGE_PATH_NOT_EXPORTED'\n}\n\nNode.js v24.24.0\n")}, nil, model.Unknown, "the script crashed: Error [ERR_PACKAGE_PATH_NOT_EXPORTED]: No \"exports\" main defined"},
+		{"node throws a plain error", sandbox.Outcome{ExitCode: 1, Stderr: []byte("/work/repro/a.js:3\nthrow new Error('x');\n^\n\nError: x\n    at Module._compile (a:1)\n\nNode.js v24.24.0\n")}, nil, model.Unknown, "the script crashed: Error: x"},
 		{"crash", sandbox.Outcome{ExitCode: 1, Stderr: []byte("Traceback\n  x\nImportError: no module\n")}, nil, model.Unknown, "the script crashed: ImportError: no module"},
 		{"timeout", sandbox.Outcome{TimedOut: true, ExitCode: 137}, nil, model.Unknown, "the script ran out of time"},
 		{"timeout rule", sandbox.Outcome{TimedOut: true, ExitCode: 137}, []Rule{rule(t, a, "timeout"), rule(t, u, "exit=137")}, a, "matched timeout"},

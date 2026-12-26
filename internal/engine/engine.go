@@ -378,7 +378,7 @@ func (r *run) attempt(ctx context.Context, rel model.Release, rt ecosystem.Runti
 	for _, x := range r.Rules {
 		rules = append(rules, x.String())
 	}
-	key := hashJSON([]any{"attempt-1", treeKey, plan.RunFiles, plan.Run, rules, r.Timeout, r.MemoryMB, r.Repeat})
+	key := hashJSON([]any{"attempt-2", treeKey, plan.RunFiles, plan.Run, rules, r.Timeout, r.MemoryMB, r.Repeat})
 	if a, ok := r.Cache.loadAttempt(key); ok {
 		return a, true, nil
 	}

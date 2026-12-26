@@ -127,18 +127,21 @@ func noVerdict(o sandbox.Outcome) string {
 	return "the script ended without giving a verdict"
 }
 
-var errorRE = regexp.MustCompile(`^(?:\s*Uncaught )?[A-Za-z_][\w.]*(?:Error|Exception|Exit|Warning|Interrupt)\b.*|^(?:npm (?:error|ERR!)|error|ERROR|fatal|panic)[:! ].*`)
+var errorRE = regexp.MustCompile(`^(?:Uncaught )?(?:Error|[A-Za-z_][\w.]*(?:Error|Exception|Exit|Interrupt))\b.*|^(?:npm (?:error|ERR!)|error|ERROR|fatal|panic)[:! ].*`)
+
+// noiseRE matches what Node.js prints after the error itself.
+var noiseRE = regexp.MustCompile(`^(?:Node\.js v\d[\w.-]*|[{}\]]+)$`)
 
 // errorLine picks the line of a crash that tells a person most.
 func errorLine(b []byte) string {
 	var hit, last string
 	for _, l := range bytes.Split(b, []byte("\n")) {
 		s := strings.TrimSpace(string(l))
-		if s == "" {
+		if s == "" || noiseRE.MatchString(s) {
 			continue
 		}
 		last = s
-		if errorRE.MatchString(s) && !strings.Contains(s, "Warning") && !strings.Contains(s, "A complete log of this run") {
+		if errorRE.MatchString(s) && !strings.Contains(s, "A complete log of this run") {
 			hit = s
 		}
 	}
