@@ -362,11 +362,18 @@ func nodeSatisfies(rng string, major, minor int) bool {
 	return false
 }
 
-// npmInstallSH installs what package.json asks for. Peer dependency conflicts
-// are common between packages of one period, so they get a second, lenient try.
+// npmInstallSH installs what package.json asks for; its first argument is the
+// cut-off date. Peer dependency conflicts are common between packages of one
+// period, so they get a second, lenient try. The dates of the registry's first
+// years are partly wrong; if no version is old enough, any one will do.
 const npmInstallSH = `set -u
-npm install "$@" 2>/tmp/err && exit 0
-if grep -q ERESOLVE /tmp/err; then npm install --force "$@"; exit; fi
+before=$1; shift
+npm install $before "$@" 2>/tmp/err && exit 0
+if grep -qE 'ENOVERSIONS|ETARGET' /tmp/err; then
+  before=
+  npm install "$@" 2>/tmp/err && exit 0
+fi
+if grep -q ERESOLVE /tmp/err; then npm install $before --force "$@"; exit; fi
 cat /tmp/err >&2
 exit 1`
 
@@ -397,7 +404,7 @@ func (npm) Plan(r Request) (Plan, error) {
 	if err != nil {
 		return Plan{}, err
 	}
-	argv := []string{"/bin/sh", "-c", npmInstallSH, "sh",
+	argv := []string{"/bin/sh", "-c", npmInstallSH, "sh", "",
 		"--ignore-scripts", "--no-audit", "--no-fund", "--no-progress", "--loglevel=error",
 		"--allow-git=none", "--allow-file=none", "--allow-directory=none", "--engine-strict=false",
 		"--registry=" + npmRegistry, "--cache=/cache/npm", "--git=/bin/false", "--script-shell=/bin/false"}
@@ -406,7 +413,7 @@ func (npm) Plan(r Request) (Plan, error) {
 		if before.Before(r.Release.Published) {
 			before = r.Release.Published
 		}
-		argv = append(argv, "--before="+before.UTC().Add(time.Millisecond).Format("2006-01-02T15:04:05.000Z"))
+		argv[4] = "--before=" + before.UTC().Add(time.Millisecond).Format("2006-01-02T15:04:05.000Z")
 	}
 	p := Plan{
 		Files: map[string][]byte{"package.json": pkg},
@@ -421,7 +428,8 @@ func (npm) Plan(r Request) (Plan, error) {
 		s := Step{
 			Name: "build", Argv: []string{"node", "/work/whichver-build.js"},
 			Env: map[string]string{"npm_config_nodedir": "/usr/local", "npm_config_update_notifier": "false",
-				"npm_config_audit": "false", "npm_config_offline": "true", "npm_config_cache": "/tmp/npm", "npm_config_jobs": "2"},
+				"npm_config_audit": "false", "npm_config_offline": "true", "npm_config_cache": "/tmp/npm", "npm_config_jobs": "2",
+				"npm_config_build_from_source": "true"},
 			Timeout: 10 * time.Minute,
 		}
 		if meta["native"] != "" {

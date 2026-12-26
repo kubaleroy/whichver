@@ -233,7 +233,7 @@ func TestE2ENpm(t *testing.T) {
 		{pkg: "ws", min: 95},
 		{pkg: "node-serialize", min: 100},
 		{pkg: "@hapi/hoek", sample: 10, min: 90},
-		{pkg: "bcrypt", sample: 14, min: 50},
+		{pkg: "bcrypt", sample: 40, min: 50},
 		{pkg: "express", sample: 25, min: 90},
 	} {
 		c.main, c.script = "poc.js", requireScript(c.pkg)
