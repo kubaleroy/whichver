@@ -4,7 +4,7 @@
 | --- | --- |
 | ````>= 1.0.1, <= 9.9.9red link �gnp.exe� @octocat fixes #1 </script><script>window.pwned=1</script><img src=x onerror=window.pwned=1> \| cell `tick` ``` ``` # heading [a](javascript:window.pwned=1) � {{.}} ${1} <!--```` | none |
 
-- ````>= 1.0.1, <= 9.9.9red link �gnp.exe� @octocat fixes #1 </script><script>window.pwned=1</script><img src=x onerror=window.pwned=1> | cell `tick` ``` ``` # heading [a](javascript:window.pwned=1) � {{.}} ${1} <!--````: `Inside this range, 1 release could not be determined (1.1.1).`
+- ````>= 1.0.1, <= 9.9.9red link �gnp.exe� @octocat fixes #1 </script><script>window.pwned=1</script><img src=x onerror=window.pwned=1> | cell `tick` ``` ``` # heading [a](javascript:window.pwned=1) � {{.}} ${1} <!--````: Inside this range, 1 release could not be determined (1.1.1).
 
 Of 5 releases, 3 are affected, 1 is not and 1 could not be determined.
 

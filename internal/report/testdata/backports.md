@@ -7,9 +7,9 @@
 | `>= 2.2.0, < 3.0.10` | `3.0.10` |
 | `>= 3.1.0, < 4.0.6` | `4.0.6` |
 
-- `>= 2.0.0, < 2.1.12`: `Inside this range, 1 release could not be determined (2.0.4).`
-- `>= 2.2.0, < 3.0.10`: `Inside this range, 1 release could not be determined (2.2.2).`
-- `>= 2.2.0, < 3.0.10`: `The fix may be older than 3.0.10: 1 release could not be determined (3.0.9).`
+- `>= 2.0.0, < 2.1.12`: Inside this range, 1 release could not be determined (2.0.4).
+- `>= 2.2.0, < 3.0.10`: Inside this range, 1 release could not be determined (2.2.2).
+- `>= 2.2.0, < 3.0.10`: The fix may be older than 3.0.10: 1 release could not be determined (3.0.9).
 
 Of 78 releases, 50 are affected, 25 are not and 3 could not be determined.
 

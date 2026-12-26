@@ -3,6 +3,7 @@ package report
 import (
 	"fmt"
 	"io"
+	"regexp"
 	"strings"
 
 	"github.com/kubaleroy/whichver/internal/model"
@@ -23,6 +24,17 @@ func code(s string) string {
 
 // cellCode is code for table cells, where GitHub reads "|" even in code spans.
 func cellCode(s string) string { return strings.ReplaceAll(code(s), "|", `\|`) }
+
+var plainNote = regexp.MustCompile(`^[A-Za-z0-9 .,:()+-]*$`)
+
+// note is one of our own sentences. It may hold version strings, so it is
+// left out of a code span only when nothing in it can mean something to GitHub.
+func note(s string) string {
+	if plainNote.MatchString(s) && !strings.Contains(strings.ToLower(s), "www.") && !strings.Contains(strings.ToLower(s), "gh-") {
+		return s
+	}
+	return code(s)
+}
 
 func longest(s string, c rune) int {
 	best, n := 0, 0
@@ -75,7 +87,7 @@ func Markdown(w io.Writer, r *model.Report) error {
 		p("\n")
 		for _, x := range v.Ranges {
 			for _, n := range x.Notes {
-				p("- %s: %s\n", code(x.Text), code(n))
+				p("- %s: %s\n", code(x.Text), note(n))
 			}
 		}
 		p("\n")

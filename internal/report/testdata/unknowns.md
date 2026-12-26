@@ -4,7 +4,7 @@
 | --- | --- |
 | `>= 1.0.0, < 1.0.3` | `1.0.3` |
 
-- `>= 1.0.0, < 1.0.3`: `The fix may be older than 1.0.3: 2 releases could not be determined (1.0.1, 1.0.2).`
+- `>= 1.0.0, < 1.0.3`: The fix may be older than 1.0.3: 2 releases could not be determined (1.0.1, 1.0.2).
 
 Of 34 releases, 1 is affected, 2 are not and 31 could not be determined.
 
@@ -13,7 +13,7 @@ Of 34 releases, 1 is affected, 2 are not and 31 could not be determined.
 ```text
 0.1  ????????????   unknown
 0.2  ??????????     unknown
-0.3  ?????.         not affected, 5 unknown
+0.3  ?????.         1 not affected, 5 unknown
 1.0  X??.??         fixed in 1.0.3, 4 unknown
 ```
 

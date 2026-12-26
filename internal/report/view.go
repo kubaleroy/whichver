@@ -351,7 +351,7 @@ func (l *lineView) describe() {
 	if unknown > 0 {
 		l.Outcome += fmt.Sprintf(", %d unknown", unknown)
 		if l.Tone == "safe" {
-			l.Tone = "unknown"
+			l.Outcome, l.Tone = fmt.Sprintf("%d not affected, %d unknown", safeN, unknown), "unknown"
 		}
 	}
 }

@@ -14,7 +14,7 @@ around them.
 
 Releases, oldest to newest on each line
   1.0 to 1.2  ------------------------------      not affected
-  1.3         -----?----                          not affected, 1 unknown
+  1.3         -----?----                          9 not affected, 1 unknown
   1.4         ----------                          not affected
   1.5 to 2.3  .:::.:::.:.:::.:::.:.:::.:::.:.::   not affected
               :.:::.:.:::.:::.:.:::.:::.:.:::.:
@@ -38,7 +38,7 @@ Releases, oldest to newest on each line
               :.:::.:.:::.:::.:.:::.:::.:.:::.:
               ::.:.:::.:::.:.:::.:::.:.:::.:::.
               :.:::.:::.:
-  6.5         .:::.?::.:                          not affected, 1 unknown
+  6.5         .:::.?::.:                          9 not affected, 1 unknown
   6.6 to 6.9  .:::.:::.:.:::.:::.:.:::.:::.:.::   not affected
               :.:::.:
   Key: X affected; x affected, not run; . not affected; : not affected, not run;

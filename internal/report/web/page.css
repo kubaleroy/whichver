@@ -66,7 +66,7 @@ h1.sentence { font-size: clamp(1.4rem, 1.1rem + 1.6vw, 2.1rem); line-height: 1.2
 .cell {
   display: inline-flex; align-items: center; justify-content: center; flex: none;
   width: 22px; height: 22px; padding: 0; border: 1px solid transparent; border-radius: 4px;
-  font: 700 15px/1 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; vertical-align: -5px; position: relative;
+  font: 700 15px/1 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; vertical-align: middle; position: relative;
 }
 .cell.affected { background: var(--bad); color: var(--bad-ink); }
 .cell.unaffected { background: var(--ok-fill); border-color: var(--ok-edge); color: var(--ok-text); font-size: 20px; }
