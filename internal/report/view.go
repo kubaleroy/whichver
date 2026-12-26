@@ -464,7 +464,7 @@ func viewAdvisory(c *model.Comparison, index map[string]int) *advisoryView {
 	case a.MissedN > 0:
 		a.Verdict = fmt.Sprintf("The advisory misses %s:", plural(a.MissedN, "affected release", "affected releases"))
 	case a.OverclaimedN > 0:
-		a.Verdict = "The advisory lists every release found to be affected, but it is too wide."
+		a.Verdict = "The advisory lists every release found to be affected."
 	case c.Agreed > 0 && a.UnverifiedN == 0:
 		a.Agrees = true
 		a.Verdict = "The advisory is right about every release."
@@ -477,9 +477,11 @@ func viewAdvisory(c *model.Comparison, index map[string]int) *advisoryView {
 	return a
 }
 
-// OverText introduces the releases listed by mistake.
+// OverText introduces the releases the advisory lists but the script cleared.
+// A script tests one form of a bug, so it can prove a release affected, but it
+// can not prove that an advisory is wrong to list one.
 func (a *advisoryView) OverText() string {
-	return fmt.Sprintf("The advisory lists %s that %s not affected:", releases(a.OverclaimedN), isAre(a.OverclaimedN))
+	return fmt.Sprintf("The advisory also lists %s where this script did not reproduce the bug. Either the advisory is too wide, or the script misses a form of the bug:", releases(a.OverclaimedN))
 }
 
 // UnverifiedText introduces the releases that could not be compared.

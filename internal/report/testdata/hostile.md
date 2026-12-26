@@ -12,7 +12,7 @@ Of 5 releases, 3 are affected, 1 is not and 1 could not be determined.
 
 **The advisory misses 1 affected release:** ````red link �gnp.exe� @octocat fixes #1 </script><script>window.pwned=1</script><img src=x onerror=window.pwned=1> | cell `tick` ``` ``` # heading [a](javascript:window.pwned=1) � {{.}} ${1} <!--````
 
-The advisory lists 1 release that is not affected: ````red link �gnp.exe� @octocat fixes #1 </script><script>window.pwned=1</script><img src=x onerror=window.pwned=1> | cell `tick` ``` ``` # heading [a](javascript:window.pwned=1) � {{.}} ${1} <!--````
+The advisory also lists 1 release where this script did not reproduce the bug. Either the advisory is too wide, or the script misses a form of the bug: ````red link �gnp.exe� @octocat fixes #1 </script><script>window.pwned=1</script><img src=x onerror=window.pwned=1> | cell `tick` ``` ``` # heading [a](javascript:window.pwned=1) � {{.}} ${1} <!--````
 
 1 release could not be checked against the advisory: ````red link �gnp.exe� @octocat fixes #1 </script><script>window.pwned=1</script><img src=x onerror=window.pwned=1> | cell `tick` ``` ``` # heading [a](javascript:window.pwned=1) � {{.}} ${1} <!--````
 

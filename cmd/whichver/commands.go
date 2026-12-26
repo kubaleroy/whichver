@@ -49,6 +49,7 @@ func cmdCheck(ctx context.Context, args []string, stdout, stderr io.Writer) erro
 	var o options
 	fs := newFlags("check", "check ADVISORY SCRIPT [flags]", stderr)
 	o.register(fs)
+	strict := fs.Bool("strict", false, "exit with 1 also when the script did not reproduce the bug on a listed release")
 	pos, err := parse(fs, args)
 	if err != nil {
 		return err
@@ -76,7 +77,7 @@ func cmdCheck(ctx context.Context, args []string, stdout, stderr io.Writer) erro
 	if err != nil {
 		return err
 	}
-	if c := rep.Comparison; len(c.Missed)+len(c.Overclaimed) > 0 {
+	if c := rep.Comparison; len(c.Missed) > 0 || *strict && len(c.Overclaimed) > 0 {
 		return errMismatch
 	}
 	return nil
@@ -431,7 +432,7 @@ func cmdDoctor(ctx context.Context, args []string, stdout, stderr io.Writer) err
 		return err
 	}
 	fmt.Fprintln(stdout, "Images can be downloaded.")
-	o, err := r.Run(ctx, sandbox.Spec{Image: id, Dir: "/", Timeout: 20 * time.Second, Argv: []string{"sh", "-c",
+	o, err := r.Run(ctx, sandbox.Spec{Image: id, Dir: "/tmp", Timeout: 20 * time.Second, Argv: []string{"sh", "-c",
 		`[ "$(id -u)" != 0 ] || { echo it runs as root; exit 1; }
 		touch /probe 2>/dev/null && { echo it can write to its root; exit 1; }
 		[ "$(ls /sys/class/net | grep -v '^lo$' | wc -l)" = 0 ] || { echo it has a network; exit 1; }

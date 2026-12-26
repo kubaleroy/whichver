@@ -33,7 +33,7 @@ Run "whichver COMMAND -h" for a command's flags.
 // Exit codes, documented in the README.
 const (
 	exitOK       = 0
-	exitMismatch = 1 // check: the advisory is wrong
+	exitMismatch = 1 // check: the advisory misses affected releases
 	exitUsage    = 2
 	exitFailed   = 3
 )

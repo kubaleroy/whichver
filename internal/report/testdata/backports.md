@@ -17,7 +17,7 @@ Of 78 releases, 50 are affected, 25 are not and 3 could not be determined.
 
 **The advisory misses 16 affected releases:** `1.9.2 to 1.9.6 (5 releases)`, `2.2.0`, `2.2.1`, `2.2.3 to 2.2.7 (5 releases)`, `3.1.0 to 3.1.3 (4 releases)`
 
-The advisory lists 4 releases that are not affected: `4.0.6 to 4.0.9 (4 releases)`
+The advisory also lists 4 releases where this script did not reproduce the bug. Either the advisory is too wide, or the script misses a form of the bug: `4.0.6 to 4.0.9 (4 releases)`
 
 3 releases could not be checked against the advisory: `2.0.4`, `2.2.2`, `3.0.9`
 
