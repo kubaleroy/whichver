@@ -27,8 +27,15 @@ type Step struct {
 	Image string
 	Argv  []string
 	Env   map[string]string
+	Dir   string // working directory; "" means /work
 	// Network is only for steps that download. Such a step must not execute
-	// package code: no install scripts, no setup.py, no build.rs.
+	// package code: no install scripts, no setup.py, no build.rs. If an earlier
+	// step ran package code, everything under /work is hostile: use only the
+	// image's own tools by absolute path, a Dir outside /work, and flags that
+	// ignore config files, or the package could plant code for this step.
+	//
+	// Network steps also get /cache, writable, shared by all releases and kept
+	// between runs, for the download caches of npm, uv, cargo and so on.
 	Network bool
 	Timeout time.Duration // 0 means the engine's default
 }
@@ -41,7 +48,11 @@ type Step struct {
 type Plan struct {
 	Files map[string][]byte // path relative to /work -> content
 	Steps []Step
-	Run   Step // the reproducer itself; Network must be false
+	// RunFiles are written after Steps and before Run, relative to /work. The
+	// reproducer goes here and not in Files: the engine keeps the tree that
+	// Files and Steps produce and reuses it when only the reproducer changes.
+	RunFiles map[string][]byte
+	Run      Step // the reproducer itself; Network must be false
 }
 
 // Request is the input for Plan.
