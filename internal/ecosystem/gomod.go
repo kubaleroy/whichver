@@ -289,12 +289,14 @@ func (g gomod) Plan(r Request) (Plan, error) {
 	return Plan{
 		Files: map[string][]byte{
 			"build/request.json": req, "build/fetch.go": gomodFetchGo, "build/warm.go": gomodWarmGo, "build/run.sh": gomodRunSH,
-			"go.mod": fmt.Appendf(nil, "module whichver\n\ngo 1.%d\n", minor),
+			// Dependencies often need a later release of the module that needs
+			// them. The replacement keeps the tested one all the same.
+			"go.mod": fmt.Appendf(nil, "module whichver\n\ngo 1.%d\n\nreplace %s => %[2]s %s\n", minor, r.Package, r.Release.Version),
 		},
 		Steps: []Step{{
 			Name: "install", Network: true, Dir: "/tmp", Env: env("GOCACHE", cache),
 			Argv: []string{"/bin/sh", "-c", "go=/usr/local/go/bin/go; $go build -gcflags=all=-dwarf=false -ldflags=-w -o /tmp/warm /work/build/warm.go && $go build -gcflags=all=-dwarf=false -ldflags=-w -o /tmp/fetch /work/build/fetch.go && " +
-				"cp -r " + cache + " /work/gocache && exec /tmp/fetch"},
+				"mkdir -p /work/gocache && cp -r " + cache + "/. /work/gocache && exec /tmp/fetch"},
 		}, {
 			Name: "build", Env: env(offline...), Timeout: 15 * time.Minute,
 			// Compiling fills the cache. Packages that do not compile are left for

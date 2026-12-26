@@ -220,11 +220,6 @@ func main() {
 		}
 		check(os.RemoveAll("/work/deps"))
 	}
-	have, err := run("/work", time.Minute, "list", "-m", "-f", "{{.Version}}", req.Name)
-	check(err)
-	if v := strings.TrimSpace(have); v != req.Version {
-		check(fmt.Errorf("%s %s cannot be used: another module needs %s", req.Name, req.Version, v))
-	}
 	// Archives are unpacked by now.
 	var zips []string
 	filepath.Walk("/work/mod/cache/download", func(p string, _ os.FileInfo, err error) error {
