@@ -26,9 +26,9 @@ type Spec struct {
 	Trusted bool
 	Timeout time.Duration
 	// Zero values mean the runner's defaults.
-	MemoryMB  int
-	PIDs      int
-	CPUs      float64
+	MemoryMB int
+	PIDs     int
+	CPUs     float64
 	// MaxOutput is the bytes kept per stream: the first half and the last
 	// half of it, with the middle read and dropped.
 	MaxOutput int
