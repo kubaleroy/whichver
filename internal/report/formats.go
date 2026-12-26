@@ -224,6 +224,9 @@ func GHSA(w io.Writer, r *model.Report) error {
 		if patched == "" {
 			patched = "None"
 		}
+		if iv.NewerUntested {
+			patched = "Unknown"
+		}
 		fmt.Fprintf(&b, "Ecosystem:         %s\n", eco)
 		fmt.Fprintf(&b, "Package name:      %s\n", clean(r.Package))
 		fmt.Fprintf(&b, "Affected versions: %s\n", clean(ranges.Text(iv)))

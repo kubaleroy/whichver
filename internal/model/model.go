@@ -90,6 +90,10 @@ type Interval struct {
 	// Unknown lists releases inside the run, or between the run and its proven
 	// edges, whose verdict is Unknown.
 	Unknown []string `json:"unknown,omitempty"`
+	// OlderUntested and NewerUntested mean that the run left out (--versions)
+	// the releases just before or after, so the edge there is not proven.
+	OlderUntested bool `json:"older_untested,omitempty"`
+	NewerUntested bool `json:"newer_untested,omitempty"`
 }
 
 // Comparison is a published advisory checked against the results.

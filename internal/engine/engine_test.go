@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"testing"
@@ -14,6 +15,7 @@ import (
 
 	"github.com/kubaleroy/whichver/internal/ecosystem"
 	"github.com/kubaleroy/whichver/internal/model"
+	"github.com/kubaleroy/whichver/internal/ranges"
 	"github.com/kubaleroy/whichver/internal/sandbox"
 	"github.com/kubaleroy/whichver/internal/version"
 )
@@ -349,5 +351,85 @@ func TestPackageCodeNeverPrecedesNetwork(t *testing.T) {
 		if err := checkNetwork(c.p); (err == nil) != c.ok {
 			t.Errorf("%+v: %v", c.p, err)
 		}
+	}
+}
+
+func TestTimeoutNextToAnotherAnswerProvesNothing(t *testing.T) {
+	timeout, _ := ParseRule(model.Affected, "timeout")
+	hang := sandbox.Outcome{TimedOut: true, ExitCode: -1}
+	for _, c := range []struct {
+		name string
+		runs []sandbox.Outcome
+		want string
+	}{
+		{"timeout first", []sandbox.Outcome{hang, say("unaffected"), say("unaffected")}, "unknown"},
+		{"timeout last", []sandbox.Outcome{say("unaffected"), say("unaffected"), hang}, "unknown"},
+		{"always", []sandbox.Outcome{hang, hang, hang}, "affected"},
+		{"seen as well", []sandbox.Outcome{hang, say("affected"), say("unaffected")}, "affected"},
+	} {
+		f := &fakeRunner{fn: func(s sandbox.Spec, n int) (sandbox.Outcome, error) {
+			if s.Argv[0] == "install" {
+				return sandbox.Outcome{}, nil
+			}
+			return c.runs[n], nil
+		}}
+		cfg := config(t, f, "1.0.0")
+		cfg.Repeat, cfg.Rules = 3, []Rule{timeout}
+		cfg.Runtimes = []ecosystem.Runtime{{ID: "new", Image: "new"}}
+		rep, err := Run(context.Background(), cfg)
+		if err != nil || verdicts(rep) != "1.0.0="+c.want {
+			t.Errorf("%s: %v %s", c.name, err, verdicts(rep))
+		}
+	}
+}
+
+func TestRangesDoNotReachOverReleasesLeftOut(t *testing.T) {
+	f := &fakeRunner{fn: func(s sandbox.Spec, _ int) (sandbox.Outcome, error) {
+		if s.Argv[1] == "4.0.0" {
+			return say("unaffected"), nil
+		}
+		return say("affected"), nil
+	}}
+	c := config(t, f, "1.0.0", "1.1.0", "2.0.0", "3.0.0", "3.1.0", "4.0.0", "5.0.0", "6.0.0")
+	c.Within = func(v string) bool { return v != "2.0.0" && v != "6.0.0" }
+	rep, err := Run(context.Background(), c)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, iv := range rep.Intervals {
+		got = append(got, fmt.Sprintf("%s %v %v", ranges.Text(iv), iv.OlderUntested, iv.NewerUntested))
+	}
+	want := "<= 1.1.0 false true || >= 3.0.0, < 4.0.0 true false || = 5.0.0 false true"
+	if s := strings.Join(got, " || "); s != want {
+		t.Errorf("got %s, want %s", s, want)
+	}
+}
+
+// Two caches with one directory stand for two processes.
+func TestPruneLeavesTreesOfOtherProcessesAlone(t *testing.T) {
+	if runtime.GOOS != "linux" && runtime.GOOS != "darwin" {
+		t.Skip("no locks between processes here")
+	}
+	root := t.TempDir()
+	f := &fakeRunner{fn: func(s sandbox.Spec, _ int) (sandbox.Outcome, error) {
+		if s.Argv[0] == "install" {
+			return sandbox.Outcome{}, nil
+		}
+		(&Cache{Root: root, MaxBytes: 1}).Prune()
+		if _, err := os.Stat(filepath.Join(s.Mounts[0].Host, "dep", "version")); err != nil {
+			return say("absent"), nil
+		}
+		return say("affected"), nil
+	}}
+	c := config(t, f, "1.0.0")
+	c.Cache = &Cache{Root: root}
+	rep, err := Run(context.Background(), c)
+	if err != nil || verdicts(rep) != "1.0.0=affected" {
+		t.Errorf("another process deleted the package during the run: %v %s", err, verdicts(rep))
+	}
+	(&Cache{Root: root, MaxBytes: 1}).Prune()
+	if left, _ := os.ReadDir(filepath.Join(root, "trees")); len(left) > 0 {
+		t.Errorf("the tree is not in use any more, but stayed: %v", left)
 	}
 }

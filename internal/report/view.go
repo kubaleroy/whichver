@@ -32,10 +32,14 @@ type rangeView struct {
 	Text  string // ">= 1.0.0, < 1.2.3"
 	Fixed string
 	Notes []string
+	Open  bool // newer releases were left out
 }
 
 // FixText says what to upgrade to.
 func (r rangeView) FixText() string {
+	if r.Fixed == "" && r.Open {
+		return "newer releases not tested"
+	}
 	if r.Fixed == "" {
 		return "no fixed release"
 	}
@@ -171,7 +175,7 @@ func newView(r *model.Report) *view {
 }
 
 func viewRange(iv model.Interval, index map[string]int) rangeView {
-	rv := rangeView{Text: clean(ranges.Text(iv)), Fixed: clean(ranges.Patched(iv))}
+	rv := rangeView{Text: clean(ranges.Text(iv)), Fixed: clean(ranges.Patched(iv)), Open: iv.NewerUntested}
 	first, okFirst := index[iv.Introduced]
 	last, okLast := index[iv.LastAffected]
 	var before, inside, after []string
@@ -193,6 +197,9 @@ func viewRange(iv model.Interval, index map[string]int) rangeView {
 	} else if len(before) > 0 {
 		rv.Notes = append(rv.Notes, fmt.Sprintf("The problem may start before %s: %s.", clean(iv.Introduced), undetermined(before, index)))
 	}
+	if iv.OlderUntested {
+		rv.Notes = append(rv.Notes, fmt.Sprintf("The problem may start before %s: this run left out the releases before it.", clean(iv.Introduced)))
+	}
 	if len(inside) > 0 {
 		rv.Notes = append(rv.Notes, fmt.Sprintf("Inside this range, %s.", undetermined(inside, index)))
 	}
@@ -202,6 +209,9 @@ func viewRange(iv model.Interval, index map[string]int) rangeView {
 		} else {
 			rv.Notes = append(rv.Notes, fmt.Sprintf("After %s, %s, so they may be affected too.", clean(iv.LastAffected), undetermined(after, index)))
 		}
+	}
+	if iv.NewerUntested {
+		rv.Notes = append(rv.Notes, fmt.Sprintf("It may not end with %s: this run left out the releases after it.", clean(iv.LastAffected)))
 	}
 	return rv
 }

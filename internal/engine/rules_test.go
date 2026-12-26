@@ -103,3 +103,21 @@ func TestLoadReproducer(t *testing.T) {
 		t.Error("a symlink in the directory was followed")
 	}
 }
+
+func TestExitCodeOfAScriptThatNeverRan(t *testing.T) {
+	for _, cond := range []string{"exit=1", "exit!=0"} {
+		r, err := ParseRule(model.Affected, cond)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, msg := range []string{"./poc.go:9:2: undefined: x\nerror: the script does not compile: ./poc.go:9:2: undefined: x\n",
+			"error: TypeScript reproducers need Node.js 22 or later\n"} {
+			if d := decide(sandbox.Outcome{ExitCode: 1, Stderr: []byte(msg)}, []Rule{r}); d.verdict != model.Unknown {
+				t.Errorf("%s: %q gave %s", cond, msg, d.verdict)
+			}
+		}
+		if d := decide(sandbox.Outcome{ExitCode: 1}, []Rule{r}); d.verdict != model.Affected {
+			t.Errorf("%s: got %s", cond, d.verdict)
+		}
+	}
+}

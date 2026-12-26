@@ -47,7 +47,7 @@ func ParseRule(v model.Verdict, cond string) (Rule, error) {
 			return bad("the exit code must be a number from 0 to 255")
 		}
 		r.match = func(o sandbox.Outcome) bool {
-			return !o.TimedOut && !o.OOMKilled && (o.ExitCode == n) == eq
+			return !o.TimedOut && !o.OOMKilled && !neverRanRE.Match(o.Stderr) && (o.ExitCode == n) == eq
 		}
 	default:
 		stream, re, ok := strings.Cut(cond, "~")
@@ -68,6 +68,10 @@ func ParseRule(v model.Verdict, cond string) (Rule, error) {
 	}
 	return r, nil
 }
+
+// neverRanRE matches what whichver's own run steps print, before exiting with 1,
+// when they could not start the script. That exit code is not the script's.
+var neverRanRE = regexp.MustCompile(`(?m)^error: (?:the script does not compile|TypeScript reproducers need Node\.js)\b`)
 
 var markerRE = regexp.MustCompile(`(?m)^whichver: ?(affected|unaffected|absent)\b[ \t:]*([^\r\n]*)\r?$`)
 

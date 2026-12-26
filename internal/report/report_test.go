@@ -371,3 +371,22 @@ func TestProgressConcurrent(t *testing.T) {
 	p.Done()
 	p.Update(model.Result{})
 }
+
+func TestRangeSaysWhatWasLeftOut(t *testing.T) {
+	r := &model.Report{Schema: 1, Ecosystem: "npm", Package: "p",
+		Results:   []model.Result{{Release: model.Release{Version: "1.0.0"}, Verdict: model.Affected}},
+		Intervals: []model.Interval{{Introduced: "1.0.0", LastAffected: "1.0.0", OlderUntested: true, NewerUntested: true}}}
+	var term, ghsa strings.Builder
+	if err := Terminal(&term, r, TermOptions{Width: 100}); err != nil {
+		t.Fatal(err)
+	}
+	if err := GHSA(&ghsa, r); err != nil {
+		t.Fatal(err)
+	}
+	if s := term.String(); strings.Contains(s, "no fixed release") || !strings.Contains(s, "newer releases not tested") || !strings.Contains(s, "may start before 1.0.0") {
+		t.Error(s)
+	}
+	if s := ghsa.String(); strings.Contains(s, "None") {
+		t.Error(s)
+	}
+}

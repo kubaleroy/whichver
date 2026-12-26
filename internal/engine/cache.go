@@ -88,21 +88,49 @@ func (c *Cache) saveAttempt(key string, a model.Attempt) error {
 
 func (c *Cache) treeDir(key string) string { return filepath.Join(c.Root, "trees", key) }
 
-// hold marks a tree as in use so that prune leaves it alone.
-func (c *Cache) hold(key string) (release func()) {
+// hold marks a tree as in use so that nobody deletes it, other processes with
+// the same cache included. ok is false if there is no such tree.
+func (c *Cache) hold(key string) (release func(), ok bool) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	unlock, ok := lockDir(c.treeDir(key), false)
+	if !ok {
+		return nil, false
+	}
 	if c.inUse == nil {
 		c.inUse = map[string]int{}
 	}
 	c.inUse[key]++
 	return func() {
+		unlock()
 		c.mu.Lock()
 		defer c.mu.Unlock()
 		if c.inUse[key]--; c.inUse[key] == 0 {
 			delete(c.inUse, key)
 		}
+	}, true
+}
+
+// remove deletes a tree unless somebody uses it. It moves the tree away first:
+// a half-deleted one under its own name would pass for an installed package.
+// With evict, a tree in use is moved too, and left for a later Prune.
+func (c *Cache) remove(dir string, evict bool) bool {
+	unlock, free := lockDir(dir, true)
+	if !free && !evict {
+		return false
 	}
+	tmp, err := os.MkdirTemp(filepath.Dir(dir), "tmp-")
+	if err == nil {
+		os.Chmod(dir, 0o755) // needed to move it
+		err = os.Rename(dir, filepath.Join(tmp, "old"))
+	}
+	if free {
+		unlock()
+	}
+	if err != nil || free {
+		removeTree(tmp)
+	}
+	return err == nil
 }
 
 // Prune removes the least recently used trees until the rest fit MaxBytes, and
@@ -143,8 +171,7 @@ func (c *Cache) Prune() {
 			return
 		}
 		c.mu.Lock()
-		if c.inUse[t.key] == 0 {
-			removeTree(c.treeDir(t.key))
+		if c.inUse[t.key] == 0 && c.remove(c.treeDir(t.key), false) {
 			total -= t.size
 		}
 		c.mu.Unlock()
