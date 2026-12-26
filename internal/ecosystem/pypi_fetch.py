@@ -79,7 +79,8 @@ class Index:
             return
         for f in json.loads(raw).get("files", []):
             fn = f["filename"]
-            if BEFORE and f.get("upload-time", "") > BEFORE:
+            # The release under test may have got more files later on.
+            if BEFORE and f.get("upload-time", "") > BEFORE and canonicalize_name(name) != TARGET:
                 continue
             try:
                 if fn.endswith(".whl"):
@@ -306,7 +307,7 @@ def uv(target, requirements, excludes, before):
             "--default-index=https://pypi.org/simple", "--python-version=" + PY,
             "--python-platform=" + PLATFORM, "--target=" + target, "--requirements=/tmp/req", "--excludes=/tmp/exc"]
     if before:
-        argv.append("--exclude-newer=" + before)
+        argv += ["--exclude-newer=" + before, "--exclude-newer-package=%s=2100-01-01T00:00:00Z" % TARGET]
     p = subprocess.run(argv, cwd="/tmp", capture_output=True, text=True, errors="replace")
     sys.stdout.write(p.stdout + p.stderr)
     return p.stderr if p.returncode else None
@@ -348,7 +349,6 @@ def swap_narrow():
 
 
 def main():
-    target = canonicalize_name(REQ["name"])
     roots = [Requirement("%s==%s" % (REQ["name"], REQ["version"]))] + [Requirement(w) for w in REQ["with"]]
     sdists, excluded, builds, build_reqs = {}, [], [], []
 
@@ -381,10 +381,10 @@ def main():
         return True
 
     # The usual case for old releases: it is clear from the start.
-    if not Index.of(target).has_wheel(roots[0].specifier) and not take(target):
-        kinds = {f["filename"].rsplit(".", 1)[-1] for v, f, _ in Index.of(target).files if v in roots[0].specifier}
-        fail("%s %s has no source archive and no wheel for Python %s on Linux" % (target, REQ["version"], PY)
-             if kinds else "PyPI has no file of %s %s that can be installed here" % (target, REQ["version"]))
+    if not Index.of(TARGET).has_wheel(roots[0].specifier) and not take(TARGET):
+        kinds = {f["filename"].rsplit(".", 1)[-1] for v, f, _ in Index.of(TARGET).files if v in roots[0].specifier}
+        fail("%s %s has no source archive and no wheel for Python %s on Linux" % (TARGET, REQ["version"], PY)
+             if kinds else "PyPI has no file of %s %s that can be installed here" % (TARGET, REQ["version"]))
     while True:
         rest = [r for r in roots if canonicalize_name(r.name) not in sdists]
         err = uv(SITE, rest, excluded, BEFORE) if rest else None
@@ -442,6 +442,7 @@ if __name__ == "__main__":
         REQ = json.load(h)
     PY = REQ["python"]
     BEFORE = REQ["before"]
+    TARGET = canonicalize_name(REQ["name"])
     glibc = {"2.7": 28, "3.6": 31}.get(PY, 36)
     PLATFORM = "%s-manylinux_2_%d" % (platform.machine().replace("arm64", "aarch64"), glibc)
     PLATS = ["manylinux_2_%d_%s" % (n, platform.machine()) for n in range(glibc, 4, -1)] + \
