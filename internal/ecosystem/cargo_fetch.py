@@ -166,7 +166,7 @@ for p in tomllib.load(open("/work/project/Cargo.lock", "rb"))["package"]:
         sys.exit(f"error: {name} {version} cannot be downloaded, or has the wrong checksum")
     top = f"{name}-{version}"
     dest = f"/work/vendor/{top}"
-    os.makedirs(dest)
+    os.makedirs(dest, exist_ok=True)
     with tarfile.open(fileobj=io.BytesIO(data)) as t:
         members = [m for m in t if m.isfile() and m.name.startswith(top + "/")]
         if (name, version) not in needed:
