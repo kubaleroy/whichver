@@ -48,9 +48,12 @@ type Step struct {
 type Plan struct {
 	Files map[string][]byte // path relative to /work -> content
 	Steps []Step
-	// RunFiles are written after Steps and before Run, relative to /work. The
-	// reproducer goes here and not in Files: the engine keeps the tree that
-	// Files and Steps produce and reuses it when only the reproducer changes.
+	// RunFiles are the reproducer. They are mounted read-only as the directory
+	// /work/repro, their names relative to it, for Run only. Files and Steps
+	// must not depend on the reproducer and must leave /work/repro alone: the
+	// engine keeps the tree they produce and reuses it when only the
+	// reproducer changes. Install so that code in /work/repro finds the
+	// package, e.g. /work/node_modules.
 	RunFiles map[string][]byte
 	Run      Step // the reproducer itself; Network must be false
 }
