@@ -24,7 +24,7 @@ var shapes = {
   'spaces then junk': function (n) { return '1.2.3' + Array(n).join(' ') + '!'; }
 };
 for (var name in shapes) {
-  for (var n = 1000; n <= 128000; n *= 2) {
+  for (var n = 125; n <= 128000; n *= 2) {
     var t = ms(shapes[name](n));
     if (t > 1000) {
       console.log('whichver: affected ' + name + ': ' + n + ' characters take ' + t + ' ms');
