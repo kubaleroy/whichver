@@ -157,9 +157,12 @@ needed = {(n["id"]) for n in json.loads(r.stdout)["resolve"]["nodes"]}
 needed = {(p["name"], p["version"]) for p in json.loads(r.stdout)["packages"] if p["id"] in needed}
 
 # Like `cargo vendor`, but crates for other systems keep only their manifest.
-for p in tomllib.load(open("/work/project/Cargo.lock", "rb"))["package"]:
+lock = tomllib.load(open("/work/project/Cargo.lock", "rb"))
+for p in lock["package"]:
     if "source" not in p:
         continue
+    if "checksum" not in p:  # the format for Rust before 1.41
+        p["checksum"] = lock["metadata"][f"checksum {p['name']} {p['version']} ({p['source']})"]
     name, version = p["name"], p["version"]
     data = crate(name, version)
     if data is None or hashlib.sha256(data).hexdigest() != p["checksum"]:
