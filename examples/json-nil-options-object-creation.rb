@@ -15,6 +15,12 @@ class Marker
   end
 end
 
+# The first and the newest releases take options only as keywords, or not at all.
+unless JSON.method(:parse).parameters.any? { |kind, _| [:opt, :rest].include?(kind) }
+  puts 'whichver: absent JSON.parse takes no second argument'
+  exit
+end
+
 result = JSON.parse('{"json_class":"Marker"}', nil)
 if result.is_a?(Marker)
   puts 'whichver: affected the text created a Marker'
