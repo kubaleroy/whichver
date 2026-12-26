@@ -31,7 +31,7 @@ Measured on 26 December 2026 with a script that only loads the package and uses 
 
 ## Known gaps
 
-- **npm:** packages built with `node-waf` (before 2012) can not be built. Dependencies from git are refused, because npm runs their scripts even when told not to.
+- **npm:** packages built with `node-waf` (before 2012) can not be built. Dependencies from git are refused, because npm runs their scripts even when told not to. So are dependencies given as a web address, because a package could use them to reach your local network.
 - **PyPI:** requirements that a `setup.py` computes are missed, since it is read and not run while there is network.
 - **RubyGems:** yanked gems are not listed by the registry. Code for Ruby 1.8 does not run.
 - **crates.io:** releases from before Rust 1.0 do not compile.

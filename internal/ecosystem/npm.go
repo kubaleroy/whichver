@@ -408,7 +408,7 @@ func (npm) Plan(r Request) (Plan, error) {
 	}
 	argv := []string{"/bin/sh", "-c", npmInstallSH, "sh", "",
 		"--ignore-scripts", "--no-audit", "--no-fund", "--no-progress", "--loglevel=error",
-		"--allow-git=none", "--allow-file=none", "--allow-directory=none", "--engine-strict=false",
+		"--allow-git=none", "--allow-remote=none", "--allow-file=none", "--allow-directory=none", "--engine-strict=false",
 		"--registry=" + npmRegistry, "--cache=/cache/npm", "--git=/bin/false", "--script-shell=/bin/false"}
 	if !r.Before.IsZero() {
 		before := r.Before

@@ -27,6 +27,10 @@ Releases, oldest to newest on each line
 
 The first run took 19 seconds. An edited script takes about 4, because installed releases are kept.
 
+`--html` turns the same result into a page where every release can be opened:
+
+![Report for minimatch, with fixes in eight release lines](docs/report.png)
+
 ## Why
 
 The affected range in a security advisory is usually worked out by hand. If it is too narrow, people on a vulnerable release are never warned. If it is too wide, everyone gets false alarms.
@@ -84,7 +88,7 @@ whichver check GHSA-vh95-rmgr-6w4m poc.js
 
 This compares the results with the published range (from [OSV](https://osv.dev)). It exits with 1 if the advisory misses a release that is affected, so it can guard a CI job. With `--strict` it also exits with 1 if a listed release did not show the bug.
 
-The two are not equal. One run is enough to prove a release *affected*. A script that finds nothing may only have missed another form of the bug, so look before you call a range too wide.
+The two are not equal. One run is enough to prove a release *affected*. A script that finds nothing may only have missed another form of the bug, so look before you call a range too wide. And before you report a missed release, make sure the bug is in the package itself and not in one of its dependencies.
 
 ## Output
 
@@ -127,6 +131,7 @@ Old releases break on new tools, and that has nothing to do with the bug. So eac
 
 - Only what a registry still serves can be tested. Unpublished releases can not.
 - The answer is as good as the script.
+- Whichver is tested on Linux with Docker. Podman works in the basic tests. macOS and Windows builds exist but have not been run.
 - Bugs that need a browser, a real server on the internet or special hardware do not fit in the sandbox. A server on localhost inside the script does.
 
 [docs/FINDINGS.md](docs/FINDINGS.md) lists what whichver found when it checked real advisories. The scripts are in [examples](examples).
