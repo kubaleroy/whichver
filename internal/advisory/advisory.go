@@ -59,6 +59,11 @@ type record struct {
 		} `json:"package"`
 		Ranges   []Range  `json:"ranges"`
 		Versions []string `json:"versions"`
+		Database struct {
+			// GitHub's upper bound for ranges that have no fix. OSV events
+			// can not say it, so the range alone would read as open-ended.
+			LastKnown string `json:"last_known_affected_version_range"`
+		} `json:"database_specific"`
 	} `json:"affected"`
 }
 
@@ -146,6 +151,14 @@ func (rec *record) reduce(ecosystem, pkg string) (*Advisory, error) {
 			}
 			for i, e := range r.Events {
 				r.Events[i] = Event{clean(e.Introduced, false), clean(e.Fixed, false), clean(e.LastAffected, false), clean(e.Limit, false)}
+			}
+			if n := len(r.Events); n > 0 && r.Events[n-1].Introduced != "" {
+				last := strings.TrimSpace(clean(aff.Database.LastKnown, false))
+				if v, ok := strings.CutPrefix(last, "<="); ok {
+					r.Events = append(r.Events, Event{LastAffected: strings.TrimSpace(v)})
+				} else if v, ok := strings.CutPrefix(last, "<"); ok {
+					r.Events = append(r.Events, Event{Fixed: strings.TrimSpace(v)})
+				}
 			}
 			a.Affected = append(a.Affected, r)
 		}
