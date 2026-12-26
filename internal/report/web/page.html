@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="{{.CSP}}">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>{{.V.Name}}: affected versions</title>
+<style>{{.CSS}}</style>
+</head>
+<body>
+<main>
+<header>
+<p class="package"><bdi>{{.V.Name}}</bdi></p>
+{{- if .V.Ranges}}
+<h1>Affected versions</h1>
+<ul class="ranges">
+{{- range .V.Ranges}}
+<li>
+<div class="range"><code>{{.Text}}</code><button type="button" class="copy" data-copy="{{.Text}}" aria-label="Copy {{.Text}}">Copy</button></div>
+<p class="fix{{if not .Fixed}} nofix{{end}}">{{if .Fixed}}Fixed in <strong>{{.Fixed}}</strong>{{else}}No fixed release{{end}}</p>
+{{- range .Notes}}
+<p class="caution">{{.}}</p>
+{{- end}}
+</li>
+{{- end}}
+</ul>
+{{- if gt (len .V.Ranges) 1}}
+<p class="copyall"><button type="button" class="copy" data-copy="{{.AllRanges}}">Copy all ranges</button></p>
+{{- end}}
+{{- else}}
+<h1 class="sentence">{{.V.Headline}}</h1>
+{{- end}}
+{{- with .V.Summary}}
+<p class="summary">{{.}}</p>
+{{- end}}
+{{- range .V.Notes}}
+<p class="summary">{{.}}</p>
+{{- end}}
+</header>
+{{- with .V.Advisory}}
+<section class="advisory{{if .Missed}} wrong{{end}}" aria-labelledby="adv">
+<h2 id="adv">Published advisory {{if .URL}}<a href="{{.URL}}" rel="noreferrer noopener">{{.ID}}</a>{{else}}<bdi>{{.ID}}</bdi>{{end}}</h2>
+{{- with .Summary}}
+<p class="quiet"><bdi>{{.}}</bdi></p>
+{{- end}}
+<p class="verdict">{{.Verdict}}</p>
+{{- if .Missed}}
+<p class="missed"><code>{{join .Missed}}</code></p>
+{{- end}}
+{{- if .Overclaimed}}
+<p>{{.OverText}} <code>{{join .Overclaimed}}</code></p>
+{{- end}}
+{{- if .Unverified}}
+<p>{{.UnverifiedText}} <code>{{join .Unverified}}</code></p>
+{{- end}}
+<p class="quiet">The advisory says: <code>{{.Claims}}</code></p>
+</section>
+{{- end}}
+{{- if .V.Lines}}
+<section aria-labelledby="map">
+<h2 id="map">Every release</h2>
+<p class="quiet">Each row is a release line, oldest to newest. Select a release to see how it ran.</p>
+<div class="filters" role="group" aria-label="Show only">
+<button type="button" data-filter="" aria-pressed="true">All <span class="n">{{.V.Total}}</span></button>
+{{- range .Filters}}
+<button type="button" data-filter="{{.Verdict}}" aria-pressed="false"><span class="cell {{.Verdict}}" aria-hidden="true">{{symbol .Verdict}}</span> {{.Label}} <span class="n">{{.N}}</span></button>
+{{- end}}
+</div>
+{{- if .V.Inferred}}
+<p class="quiet">Pale squares <span class="cell affected inferred" aria-hidden="true">×</span> <span class="cell unaffected inferred" aria-hidden="true">·</span> were not run. Their verdict comes from the releases around them.</p>
+{{- end}}
+<p id="shown" role="status"></p>
+<noscript><p class="caution">Scripts are off, so releases cannot be opened. The table below lists them all.</p></noscript>
+<div id="grid" class="lines">
+{{- range .V.Lines}}
+<div class="line">
+<h3>{{.Name}}</h3>
+<div class="cells">
+{{- range .Cells}}<button type="button" class="cell {{class .}}" data-i="{{.Index}}" tabindex="-1" aria-label="{{.Version}}, {{label .Verdict}}{{if .Inferred}}, not run{{end}}">{{symbol .Verdict}}</button>{{end -}}
+</div>
+<p class="outcome {{.Tone}}">{{.Outcome}}</p>
+</div>
+{{- end}}
+</div>
+</section>
+{{- end}}
+{{- if .V.Unknown}}
+<section aria-labelledby="unk">
+<h2 id="unk">Could not be determined: {{releases .Unknowns}}</h2>
+<p class="quiet">These releases may or may not be affected.</p>
+<ul class="reasons">
+{{- range .V.Unknown}}
+<li><p><strong>{{releases .N}}:</strong> <bdi>{{.Reason}}</bdi></p><p><code>{{join .Versions}}</code></p></li>
+{{- end}}
+</ul>
+</section>
+{{- end}}
+{{- if .Rows}}
+<details id="table">
+<summary>All releases as a table</summary>
+<div class="scroll" tabindex="0" role="region" aria-label="All releases">
+<table>
+<thead><tr><th scope="col">Release</th><th scope="col">Verdict</th><th scope="col">Published</th><th scope="col">Runtime</th><th scope="col">Reason</th></tr></thead>
+<tbody>
+{{- range .Rows}}
+<tr data-verdict="{{.Verdict}}"><th scope="row"><code>{{.Version}}</code></th><td><span class="cell {{.Verdict}}" aria-hidden="true">{{symbol .Verdict}}</span> {{.Label}}</td><td>{{.Published}}</td><td>{{.Runtime}}</td><td class="why"><bdi>{{.Reason}}</bdi></td></tr>
+{{- end}}
+</tbody>
+</table>
+</div>
+</details>
+{{- end}}
+{{- if .Source}}
+<section aria-labelledby="src">
+<div class="titled"><h2 id="src">Reproducer</h2><button type="button" class="copy" data-copy-from="source">Copy script</button></div>
+<p class="quiet"><bdi>{{.File}}</bdi></p>
+<pre id="source" tabindex="0">{{.Source}}</pre>
+{{- if .Rules}}
+<p class="quiet">Rules: {{range $i, $r := .Rules}}{{if $i}}, {{end}}<code>{{$r}}</code>{{end}}</p>
+{{- end}}
+</section>
+{{- end}}
+<footer>
+<p>{{.How}}</p>
+{{- with .Started}}<p>Started {{.}}</p>{{end}}
+{{- with .SHA}}<p>Reproducer SHA-256 <code>{{.}}</code></p>{{end}}
+</footer>
+</main>
+<div id="tip" role="presentation" hidden></div>
+<dialog id="detail" aria-labelledby="d-title">
+<div class="bar">
+<h2 id="d-title" tabindex="-1"></h2>
+<button type="button" id="d-prev" aria-label="Older release">‹</button>
+<button type="button" id="d-next" aria-label="Newer release">›</button>
+<button type="button" id="d-close">Close</button>
+</div>
+<div id="d-body"></div>
+</dialog>
+<script type="application/json" id="data">{{.Data}}</script>
+<script>{{.JS}}</script>
+</body>
+</html>
