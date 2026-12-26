@@ -1,0 +1,240 @@
+// Resolves and downloads Go modules. Runs with network access, but the go
+// command only resolves and unpacks here: "go get" compiles nothing, and the
+// module proxy leaves no reason to start a version control system. What does
+// get compiled is this file and Go's own standard library.
+//
+// Modules from before go.mod do not say which dependencies they need, so go
+// would take the newest. Hence it talks to a proxy in this process that shows
+// only the versions that existed at the given date. Keep to Go 1.16.
+package main
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net"
+	"net/http"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"regexp"
+	"sort"
+	"strings"
+	"sync"
+	"time"
+)
+
+type request struct {
+	Name, Version, Before string
+	With                  []string
+}
+
+var (
+	req    request
+	before time.Time
+	client = &http.Client{Timeout: 4 * time.Minute}
+	pathRE = regexp.MustCompile(`^/[A-Za-z0-9._~!+-]+(/[A-Za-z0-9._~!+-]+)*/@(latest|v/list|v/[A-Za-z0-9._!+-]+\.(info|mod|zip))$`)
+)
+
+func check(err error) {
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "error:", err)
+		os.Exit(1)
+	}
+}
+
+// file returns a document of proxy.golang.org as a file in the cache. Lists go
+// out of date, everything else is there for good.
+func file(path string) (string, int, error) {
+	dst := filepath.Join("/cache/proxy", filepath.FromSlash(path))
+	keep := !strings.HasSuffix(path, "/list") && !strings.HasSuffix(path, "/@latest")
+	if st, err := os.Stat(dst); err == nil && (keep || time.Since(st.ModTime()) < time.Hour) {
+		return dst, 200, nil
+	}
+	var last error
+	for try := 1; try <= 3; try++ {
+		res, err := client.Get("https://proxy.golang.org" + path)
+		if err != nil {
+			last = err
+			time.Sleep(time.Duration(try) * time.Second)
+			continue
+		}
+		defer res.Body.Close()
+		if res.StatusCode != 200 {
+			if res.StatusCode >= 500 || res.StatusCode == 429 {
+				last = fmt.Errorf("proxy.golang.org answered %d", res.StatusCode)
+				time.Sleep(time.Duration(try) * time.Second)
+				continue
+			}
+			return "", res.StatusCode, nil
+		}
+		if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
+			return "", 0, err
+		}
+		tmp, err := os.CreateTemp(filepath.Dir(dst), ".tmp-*")
+		if err != nil {
+			return "", 0, err
+		}
+		_, err = io.Copy(tmp, res.Body)
+		if e := tmp.Close(); err == nil {
+			err = e
+		}
+		if err == nil {
+			err = os.Rename(tmp.Name(), dst)
+		}
+		if err != nil {
+			os.Remove(tmp.Name())
+			last = err
+			continue
+		}
+		return dst, 200, nil
+	}
+	return "", 0, last
+}
+
+func published(module, version string) (t time.Time) {
+	f, code, err := file(module + "/@v/" + version + ".info")
+	if err != nil || code != 200 {
+		return t
+	}
+	b, _ := os.ReadFile(f)
+	var info struct{ Time time.Time }
+	json.Unmarshal(b, &info)
+	return info.Time
+}
+
+// dated leaves the versions that existed. If all are newer, the oldest one is
+// the closest to what there was.
+func dated(module string, list []string) []string {
+	times := make([]time.Time, len(list))
+	slots := make(chan bool, 16)
+	var wg sync.WaitGroup
+	for i := range list {
+		wg.Add(1)
+		slots <- true
+		go func(i int) {
+			defer wg.Done()
+			times[i] = published(module, list[i])
+			<-slots
+		}(i)
+	}
+	wg.Wait()
+	var out []string
+	oldest := -1
+	for i, v := range list {
+		if times[i].IsZero() {
+			continue
+		}
+		if !times[i].After(before) {
+			out = append(out, v)
+		}
+		if oldest < 0 || times[i].Before(times[oldest]) {
+			oldest = i
+		}
+	}
+	if len(out) == 0 && oldest >= 0 {
+		out = []string{list[oldest]}
+	}
+	return out
+}
+
+func serve(w http.ResponseWriter, r *http.Request) {
+	p := r.URL.Path
+	if !pathRE.MatchString(p) || strings.Contains(p, "..") {
+		http.NotFound(w, r) // also makes go ask the checksum database directly
+		return
+	}
+	f, code, err := file(p)
+	if err != nil {
+		http.Error(w, err.Error(), 502)
+		return
+	}
+	if code != 200 {
+		http.Error(w, "not found", code)
+		return
+	}
+	if strings.HasSuffix(p, "/@v/list") && !before.IsZero() {
+		b, _ := os.ReadFile(f)
+		for _, v := range dated(strings.TrimSuffix(p, "/@v/list"), strings.Fields(string(b))) {
+			fmt.Fprintln(w, v)
+		}
+		return
+	}
+	http.ServeFile(w, r, f)
+}
+
+var env []string
+
+func run(dir string, limit time.Duration, args ...string) (string, error) {
+	c := exec.Command("/usr/local/go/bin/go", args...)
+	c.Dir, c.Env = dir, env
+	var out, errs bytes.Buffer
+	c.Stdout, c.Stderr = &out, &errs
+	if err := c.Start(); err != nil {
+		return "", err
+	}
+	t := time.AfterFunc(limit, func() { c.Process.Kill() })
+	defer t.Stop()
+	if err := c.Wait(); err != nil {
+		os.Stderr.Write(errs.Bytes())
+		for _, l := range strings.Split(errs.String(), "\n") {
+			if l = strings.TrimSpace(l); strings.HasPrefix(l, "go: ") && !strings.HasPrefix(l, "go: downloading") && !strings.HasPrefix(l, "go: finding") {
+				return "", fmt.Errorf("%s", l)
+			}
+		}
+		return "", err
+	}
+	return out.String(), nil
+}
+
+func main() {
+	b, err := os.ReadFile("/work/build/request.json")
+	check(err)
+	check(json.Unmarshal(b, &req))
+	if req.Before != "" {
+		before, err = time.Parse(time.RFC3339, req.Before)
+		check(err)
+	}
+	l, err := net.Listen("tcp", "127.0.0.1:0")
+	check(err)
+	go http.Serve(l, http.HandlerFunc(serve))
+	env = append(os.Environ(), "GOPROXY=http://"+l.Addr().String(), "GOMODCACHE=/work/mod", "GOFLAGS=-modcacherw")
+
+	// The module itself, then what its packages import and no go.mod mentions.
+	_, err = run("/work", 4*time.Minute, append([]string{"get", "-d", req.Name + "@" + req.Version}, req.With...)...)
+	check(err)
+	if _, err := run("/work", 2*time.Minute, "get", "-d", req.Name+"/..."); err != nil {
+		// Some package in it, an example perhaps, imports what is gone.
+		out, _ := run("/work", time.Minute, "list", "-e", "-f", "{{.ImportPath}}", req.Name+"/...")
+		var src strings.Builder
+		src.WriteString("package deps\n")
+		for _, p := range strings.Fields(out) {
+			fmt.Fprintf(&src, "import _ %q\n", p)
+		}
+		check(os.MkdirAll("/work/deps", 0o755))
+		check(os.WriteFile("/work/deps/deps.go", []byte(src.String()), 0o644))
+		_, err := run("/work", 3*time.Minute, "mod", "tidy", "-e")
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "note: some dependencies are missing:", err)
+		}
+		check(os.RemoveAll("/work/deps"))
+	}
+	have, err := run("/work", time.Minute, "list", "-m", "-f", "{{.Version}}", req.Name)
+	check(err)
+	if v := strings.TrimSpace(have); v != req.Version {
+		check(fmt.Errorf("%s %s cannot be used: another module needs %s", req.Name, req.Version, v))
+	}
+	// Archives are unpacked by now.
+	var zips []string
+	filepath.Walk("/work/mod/cache/download", func(p string, _ os.FileInfo, err error) error {
+		if err == nil && strings.HasSuffix(p, ".zip") {
+			zips = append(zips, p)
+		}
+		return nil
+	})
+	sort.Strings(zips)
+	for _, z := range zips {
+		os.Remove(z)
+	}
+}
