@@ -9,6 +9,7 @@ var tough = require('tough-cookie');
 function attempt(options, next) {
   try {
     var jar = new tough.CookieJar(undefined, options);
+    jar.rejectPublicSuffixes = false; // 0.9.7 and older had no argument for it
     jar.setCookie('a=b; Domain=example.com; Path=/', 'http://example.com/', function (err) {
       if (err) return next(false);
       jar.setCookie('polluted=yes; Domain=__proto__; Path=/polluted', 'http://__proto__/', function () {
