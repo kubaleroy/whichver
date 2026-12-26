@@ -49,7 +49,7 @@ func (e *engine) run(ctx context.Context, s Spec, name string) (Outcome, error) 
 	var w *watch
 	if e.podman {
 		w = newWatch() // stays silent; the state is asked for instead
-		defer e.command(context.WithoutCancel(ctx), "rm", "-f", "-v", "-t", "0", name)
+		defer e.discard(context.WithoutCancel(ctx), name)
 	} else {
 		w = e.events.add(name)
 		defer e.events.remove(name)
@@ -180,10 +180,11 @@ type ending struct {
 func (e *engine) ending(w *watch, name string, wait bool) (ending, bool) {
 	if e.podman {
 		st, err := e.state(name)
-		if err != nil || st.StartedAt.IsZero() || st.Running || st.FinishedAt.Before(st.StartedAt) {
+		if err != nil || st.StartedAt.IsZero() || st.Running || st.FinishedAt.IsZero() {
 			return ending{}, false
 		}
-		return ending{st.ExitCode, st.OOMKilled, st.FinishedAt.Sub(st.StartedAt)}, true
+		// The end comes from a coarser clock and can seem to be before the start.
+		return ending{st.ExitCode, st.OOMKilled, max(st.FinishedAt.Sub(st.StartedAt), 0)}, true
 	}
 	patience := 3 * time.Second
 	if !wait {
@@ -238,11 +239,25 @@ func (e *engine) kill(cmd *exec.Cmd, name string, exited <-chan error) error {
 	<-exited
 	ctx, cancel = context.WithTimeout(context.Background(), killLimit)
 	defer cancel()
-	_, err := e.command(ctx, "rm", "-f", "-v", name)
-	if err != nil && !gone(err) {
+	if err := e.discard(ctx, name); err != nil {
 		return fmt.Errorf("could not remove container %s, it may still be running: %w", name, err)
 	}
 	return nil
+}
+
+// discard removes a container, running or not. One that is gone is fine.
+func (e *engine) discard(ctx context.Context, name string) error {
+	ctx, cancel := context.WithTimeout(ctx, killLimit)
+	defer cancel()
+	a := []string{"rm", "-f", "-v"}
+	if e.podman {
+		a = append(a, "-t", "0") // do not ask politely first
+	}
+	_, err := e.command(ctx, append(a, name)...)
+	if err != nil && gone(err) {
+		return nil
+	}
+	return err
 }
 
 func gone(err error) bool {

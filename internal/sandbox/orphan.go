@@ -59,8 +59,11 @@ func CleanupOrphans(ctx context.Context) error {
 func (e *engine) cleanup(ctx context.Context) error {
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
-	out, err := e.command(ctx, "ps", "-a", "--no-trunc", "--filter=label="+ownerLabel,
-		`--format={{.ID}} {{.Label "`+ownerLabel+`"}}`)
+	label := `{{.Label "` + ownerLabel + `"}}`
+	if e.podman {
+		label = `{{index .Labels "` + ownerLabel + `"}}`
+	}
+	out, err := e.command(ctx, "ps", "-a", "--no-trunc", "--filter=label="+ownerLabel, "--format={{.ID}} "+label)
 	if err != nil {
 		return nil
 	}
@@ -70,7 +73,7 @@ func (e *engine) cleanup(ctx context.Context) error {
 		if !ok || !orphaned(owner) {
 			continue
 		}
-		if _, err := e.command(ctx, "rm", "-f", "-v", id); err != nil && !gone(err) {
+		if err := e.discard(ctx, id); err != nil {
 			errs = append(errs, fmt.Errorf("remove leftover container %.12s: %w", id, err))
 		}
 	}

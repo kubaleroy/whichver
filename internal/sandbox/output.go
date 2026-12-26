@@ -3,7 +3,11 @@ package sandbox
 import (
 	"fmt"
 	"sync"
+	"time"
 )
+
+// floodAfter is how much may be dropped at full speed.
+const floodAfter = 64 << 20
 
 // capture keeps the first and the last half of what is written to it, in
 // bounded memory.
@@ -21,6 +25,11 @@ func newCapture(limit int) *capture { return &capture{limit: limit} }
 func (c *capture) Write(p []byte) (int, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	if c.total > int64(c.limit)+floodAfter {
+		// The pipe passes the delay on to the program, so that endless output
+		// does not keep the engine's daemon busy.
+		time.Sleep(time.Millisecond)
+	}
 	n := len(p)
 	c.total += int64(n)
 	if room := c.limit/2 - len(c.head); room > 0 {

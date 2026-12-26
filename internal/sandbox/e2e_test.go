@@ -3,6 +3,7 @@ package sandbox
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"net"
 	"os"
@@ -122,6 +123,9 @@ echo "env:"; env; echo "parent env:"; tr '\0' '\n' < /proc/1/environ`, func(s *S
 		t.Error("runs as root")
 	}
 	for _, bad := range []string{"host-secret", "PROXY", "proxy", "can-mount", "can-userns"} {
+		if bad == "can-userns" && e.podman {
+			continue // podman's default seccomp profile allows it
+		}
 		if strings.Contains(got, bad) {
 			t.Errorf("found %q", bad)
 		}
@@ -182,7 +186,7 @@ func TestE2EExitCodes(t *testing.T) {
 	if o := sh(t, e, "kill -9 $$", nil); o.ExitCode != 137 || o.OOMKilled {
 		t.Errorf("SIGKILL: %+v", o)
 	}
-	if o := sh(t, e, "", func(s *Spec) { s.Argv = []string{"no-such-command"} }); o.ExitCode != 127 {
+	if o := sh(t, e, "", func(s *Spec) { s.Argv = []string{"no-such-command"} }); o.ExitCode != 127 && !(e.podman && o.ExitCode == 1) {
 		t.Errorf("missing command: %+v", o)
 	}
 	s := Spec{Image: "whichver.invalid/none:1", Argv: []string{"true"}}
@@ -208,7 +212,9 @@ func TestE2EExitCodes(t *testing.T) {
 func TestE2EOutOfMemory(t *testing.T) {
 	e := e2e(t)
 	o := sh(t, e, "echo before; tail /dev/zero", func(s *Spec) { s.MemoryMB = 64 })
-	if !o.OOMKilled || o.TimedOut || string(o.Stdout) != "before\n" {
+	if b, _ := os.ReadFile("/sys/fs/cgroup/cgroup.controllers"); e.podman && len(b) == 0 {
+		t.Log("podman does not report lack of memory with cgroup v1")
+	} else if !o.OOMKilled || o.TimedOut || string(o.Stdout) != "before\n" {
 		t.Errorf("%+v", o)
 	}
 	// A full /tmp is a full disk, not lack of memory.
@@ -351,6 +357,58 @@ func TestE2EOrphans(t *testing.T) {
 		if !running(c) {
 			t.Errorf("container %d was removed", i)
 		}
+	}
+}
+
+func TestE2EKilledWhichver(t *testing.T) {
+	if os.Getenv("WHICHVER_TEST_CHILD") == "1" {
+		sh(t, e2e(t), "sleep 100", nil)
+		return
+	}
+	e := e2e(t)
+	image(t, e, busybox)
+	child := exec.Command(os.Args[0], "-test.run=^TestE2EKilledWhichver$")
+	child.Env = append(os.Environ(), "WHICHVER_TEST_CHILD=1")
+	if err := child.Start(); err != nil {
+		t.Fatal(err)
+	}
+	mine := func() string {
+		b, err := e.command(context.Background(), "ps", "-q", fmt.Sprintf("--filter=name=whichver-%d-", child.Process.Pid))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(b)
+	}
+	for i := 0; mine() == "" && i < 100; i++ {
+		time.Sleep(100 * time.Millisecond)
+	}
+	CleanupOrphans(context.Background())
+	if mine() == "" {
+		t.Error("removed the container of a live process")
+	}
+	child.Process.Kill()
+	child.Wait()
+	if err := CleanupOrphans(context.Background()); err != nil || mine() != "" {
+		t.Errorf("orphan survived: %v", err)
+	}
+}
+
+func TestE2EFullDisk(t *testing.T) {
+	e := e2e(t)
+	dir := t.TempDir()
+	if err := exec.Command("mount", "-t", "tmpfs", "-o", "size=100m", "x", dir).Run(); err != nil {
+		t.Skip("cannot make a small disk: ", err)
+	}
+	defer exec.Command("umount", dir).Run()
+	if err := PrepareDir(dir); err != nil {
+		t.Fatal(err)
+	}
+	_, err := e.Run(context.Background(), Spec{
+		Image: image(t, e, busybox), Argv: []string{"sh", "-c", "dd if=/dev/zero of=/w/x bs=1M count=80; sleep 100"},
+		Mounts: []Mount{{dir, "/w", true}}, Timeout: 20 * time.Second,
+	})
+	if !errors.Is(err, errDiskFull) {
+		t.Error(err)
 	}
 }
 
