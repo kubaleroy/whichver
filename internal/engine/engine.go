@@ -96,14 +96,14 @@ func Run(ctx context.Context, cfg Config) (*model.Report, error) {
 	if err != nil {
 		return nil, err
 	}
-	olderLeftOut := false
+	gaps := map[int]bool{} // releases were left out before this index
 	if r.Within != nil {
 		var in []model.Release
 		for _, x := range rels {
 			if r.Within(x.Version) {
 				in = append(in, x)
-			} else if len(in) == 0 {
-				olderLeftOut = true
+			} else {
+				gaps[len(in)] = true
 			}
 		}
 		rels = in
@@ -162,17 +162,33 @@ func Run(ctx context.Context, cfg Config) (*model.Report, error) {
 		Schema: 1, Tool: r.Tool, Ecosystem: r.Eco.Name(), Package: r.Package,
 		Started: r.started, Elapsed: time.Since(r.started),
 		Reproducer: r.Repro.Main, ReproSHA256: r.Repro.SHA256(), ReproSource: string(r.Repro.Files[r.Repro.Main]),
-		Mode: r.Mode, Deps: r.Deps, Results: results, Intervals: ranges.Compute(results),
-	}
-	if olderLeftOut { // so "every version before" would be a guess
-		for i := range rep.Intervals {
-			rep.Intervals[i].FromStart = false
-		}
+		Mode: r.Mode, Deps: r.Deps, Results: results, Intervals: intervals(results, gaps),
 	}
 	for _, x := range r.Rules {
 		rep.Rules = append(rep.Rules, x.String())
 	}
 	return rep, context.Cause(ctx)
+}
+
+// intervals computes ranges that do not reach over releases left out of the
+// run: what was not looked at is neither affected nor the reason to call the
+// next release the fixed one.
+func intervals(results []model.Result, gaps map[int]bool) []model.Interval {
+	var out []model.Interval
+	for from, to := 0, 1; to <= len(results); to++ {
+		if to < len(results) && !gaps[to] {
+			continue
+		}
+		for _, iv := range ranges.Compute(results[from:to]) {
+			if iv.FromStart && (from > 0 || gaps[0]) {
+				iv.FromStart, iv.OlderUntested = false, true
+			}
+			iv.NewerUntested = iv.Fixed == "" && gaps[to]
+			out = append(out, iv)
+		}
+		from = to
+	}
+	return out
 }
 
 // List returns the releases of a package that keep accepts, oldest first.
@@ -312,7 +328,8 @@ func (r *run) release(ctx context.Context, rel model.Release) (model.Result, err
 		if best < 0 || a.Verdict != model.Unknown || rank(a.Stage) > rank(res.Attempts[best].Stage) {
 			best = len(res.Attempts) - 1
 		}
-		if a.Verdict != model.Unknown {
+		// A script that hangs in one runtime will hang in the next one too.
+		if a.Verdict != model.Unknown || a.TimedOut && a.Stage == "run" {
 			break
 		}
 	}
@@ -378,25 +395,32 @@ func (r *run) attempt(ctx context.Context, rel model.Release, rt ecosystem.Runti
 	for _, x := range r.Rules {
 		rules = append(rules, x.String())
 	}
-	key := hashJSON([]any{"attempt-2", treeKey, plan.RunFiles, plan.Run, rules, r.Timeout, r.MemoryMB, r.Repeat})
+	key := hashJSON([]any{"attempt-3", treeKey, plan.RunFiles, plan.Run, rules, r.Timeout, r.MemoryMB, r.Repeat})
 	if a, ok := r.Cache.loadAttempt(key); ok {
 		return a, true, nil
 	}
 
-	defer r.Cache.hold(treeKey)()
 	a := model.Attempt{Runtime: rt.ID, Verdict: model.Unknown}
 	t0 := time.Now()
 	tree := r.Cache.treeDir(treeKey)
-	if _, err := os.Stat(tree); err != nil || r.Cache.NoReuse {
-		stop, err := r.build(ctx, plan, rt, tree, &a)
-		if err != nil {
+	release, ok := func() {}, false
+	if !r.Cache.NoReuse {
+		release, ok = r.Cache.hold(treeKey)
+	}
+	for try := 0; !ok; try++ {
+		stop := try == 3 // another process keeps deleting it, or the package made it unreadable
+		if stop {
+			a.Reason = "the installed files could not be opened"
+		} else if stop, err = r.build(ctx, plan, rt, tree, &a); err != nil {
 			return fail(err)
 		}
 		if stop {
 			a.Duration = time.Since(t0)
 			return a, false, nil // not cached: registries and networks have bad days
 		}
+		release, ok = r.Cache.hold(treeKey)
 	}
+	defer release()
 	now := time.Now()
 	os.Chtimes(tree, now, now)
 
@@ -408,6 +432,7 @@ func (r *run) attempt(ctx context.Context, rel model.Release, rt ecosystem.Runti
 	a.Stage = "run"
 	var d decision
 	var hits int
+	var proven, mixed bool // the bug was seen; a timeout and something else were
 	runs := r.Repeat
 	for i := 0; i < runs; i++ {
 		o, err := r.Runner.Run(ctx, r.spec(plan.Run, rt, mounts, r.Timeout))
@@ -424,19 +449,25 @@ func (r *run) attempt(ctx context.Context, rel model.Release, rt ecosystem.Runti
 		if x.verdict == model.Affected {
 			hits++
 		}
-		// The first answer stands unless a later run shows the bug.
-		if i == 0 || x.verdict == model.Affected && d.verdict != model.Affected {
-			d = x
+		// The first answer stands unless a later run shows the bug. A timeout
+		// alone does not show it: it counts only if every run agrees.
+		shows := x.verdict == model.Affected && !x.timed
+		switch {
+		case proven:
+		case i == 0 || shows:
+			d, proven = x, shows
 			a.ExitCode, a.TimedOut, a.Output = o.ExitCode, o.TimedOut, output(o)
-		} else if d.timed && x.verdict != d.verdict {
-			d = decision{verdict: model.Unknown, reason: "it ran out of time once and finished once; try a longer --timeout"}
-			break
-		} else if d.verdict != model.Affected && x.verdict != d.verdict {
+		case x.verdict != d.verdict:
+			mixed = mixed || x.timed || d.timed
 			d = decision{verdict: model.Unknown, reason: "repeated runs gave different answers"}
 		}
 	}
+	if mixed && !proven {
+		d.reason = "some runs ran out of time and others did not; try a longer --timeout"
+		a.TimedOut = true // so that it is not cached
+	}
 	a.Verdict, a.Reason = d.verdict, d.reason
-	if r.Repeat > 1 && hits > 0 {
+	if r.Repeat > 1 && a.Verdict == model.Affected {
 		a.Reason = fmt.Sprintf("%s (in %d of %d runs)", a.Reason, hits, r.Repeat)
 	}
 	a.Duration = time.Since(t0)
@@ -530,13 +561,12 @@ func (r *run) build(ctx context.Context, plan ecosystem.Plan, rt ecosystem.Runti
 		a.Reason = "the package's build removed the reproducer's directory"
 		return true, nil
 	}
+	os.Chmod(work, 0o755) // a directory without write permission can not be moved
 	if err := os.Rename(work, tree); err != nil {
 		if _, e := os.Stat(tree); e == nil { // rebuilt, or another process won
 			if r.Cache.NoReuse {
-				if err = removeTree(tree); err == nil {
-					err = os.Rename(work, tree)
-				}
-				return false, err
+				r.Cache.remove(tree, true)
+				return false, os.Rename(work, tree)
 			}
 			return false, nil
 		}
