@@ -231,6 +231,22 @@ func (a *Advisory) Covers(v string, sch version.Scheme) bool {
 	return false
 }
 
+// readable reports whether the record's claim can be evaluated: it lists
+// versions or ranges, and all bounds are versions in sch. A record that only
+// names commits, for example, neither covers a release nor misses it.
+func (a *Advisory) readable(sch version.Scheme) bool {
+	for _, r := range a.Affected {
+		for _, e := range r.Events {
+			for _, v := range []string{e.Introduced, e.Fixed, e.LastAffected, e.Limit} {
+				if _, ok := version.Coerce(v, sch); !ok && v != "" && v != "0" && v != "*" {
+					return false
+				}
+			}
+		}
+	}
+	return len(a.Affected)+len(a.Versions) > 0
+}
+
 func (r Range) covers(v string, sch version.Scheme) bool {
 	type bound struct {
 		kind byte   // 'i'ntroduced, 'f'ixed, 'l'ast affected
@@ -339,12 +355,14 @@ func (a *Advisory) Ranges() []string {
 }
 
 // Compare checks the advisory against the results. Only executed or inferred
-// verdicts count for or against it; Unknown releases go to Unverified.
+// verdicts count for or against it; Unknown releases go to Unverified, and so
+// do releases about which the advisory's claim can not be read.
 func Compare(a *Advisory, results []model.Result, sch version.Scheme) *model.Comparison {
 	c := &model.Comparison{ID: a.ID, Aliases: a.Aliases, Summary: a.Summary, URL: a.URL, Ranges: a.Ranges()}
+	readable := a.readable(sch)
 	for _, r := range results {
 		v := r.Effective()
-		if v != model.Affected && !v.Safe() {
+		if v != model.Affected && !v.Safe() || !readable && !a.Covers(r.Version, sch) {
 			c.Unverified = append(c.Unverified, r.Version)
 			continue
 		}

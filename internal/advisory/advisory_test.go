@@ -206,3 +206,19 @@ func FuzzLoad(f *testing.F) {
 		}
 	})
 }
+
+func TestCompareWithAClaimThatCanNotBeRead(t *testing.T) {
+	for name, ranges := range map[string]string{
+		"commits only":  `[{"type":"GIT","repo":"https://x","events":[{"introduced":"0"},{"fixed":"cafe"}]}]`,
+		"not a version": `[{"type":"SEMVER","events":[{"introduced":"0"},{"fixed":"next"}]}]`,
+	} {
+		a, err := Load([]byte(`{"id":"X-1","affected":[{"package":{"name":"p","ecosystem":"npm"},"ranges":`+ranges+`}]}`), "npm", "p")
+		if err != nil {
+			t.Fatal(err)
+		}
+		c := Compare(a, []model.Result{{Release: model.Release{Version: "1.0.0"}, Verdict: model.Affected}}, version.SemVer())
+		if len(c.Missed) > 0 || len(c.Unverified) != 1 {
+			t.Errorf("%s: got %+v", name, c)
+		}
+	}
+}
