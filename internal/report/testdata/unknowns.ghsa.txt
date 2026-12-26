@@ -1,0 +1,5 @@
+Ecosystem:         npm
+Package name:      native-thing
+Affected versions: >= 1.0.0, < 1.0.3
+Patched versions:  1.0.3
+Note, not for the form: The fix may be older than 1.0.3: 2 releases could not be determined (1.0.1, 1.0.2).

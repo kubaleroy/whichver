@@ -273,7 +273,7 @@ func mapRows(v *view, width int, all bool, paint func(code, s string) string) []
 			if i == 0 {
 				b.WriteString(strings.Repeat(" ", perRow-len(part)+3))
 				code := map[string]string{"affected": red, "fixed": bold, "unknown": yellow}[l.Tone]
-				b.WriteString(paint(code, cut(l.Outcome, max(width-2-label-2-perRow-3, minOutcome))))
+				b.WriteString(paint(code, cut(l.Outcome, max(width-2-label-2-perRow-3, 8))))
 			}
 			out = append(out, b.String())
 		}

@@ -1,0 +1,33 @@
+{
+  "affected": [
+    {
+      "package": {
+        "ecosystem": "npm",
+        "name": "bad\u001b[31mred\u001b[0m \u001b]8;;http://evil.example\u0007link\u001b]8;;\u0007 \u009b2J \u202egnp.exe\u202c \u200b@octocat fixes #1 \u003c/script\u003e\u003cscript\u003ewindow.pwned=1\u003c/script\u003e\u003cimg src=x onerror=window.pwned=1\u003e | cell `tick` ```\n```\n# heading\r\n[a](javascript:window.pwned=1) \u0000\u0007\b �� {{.}} ${1} \u003c!-- "
+      },
+      "ranges": [
+        {
+          "type": "SEMVER",
+          "events": [
+            {
+              "introduced": "1.0.1"
+            },
+            {
+              "last_affected": "9.9.9\u001b[31mred\u001b[0m \u001b]8;;http://evil.example\u0007link\u001b]8;;\u0007 \u009b2J \u202egnp.exe\u202c \u200b@octocat fixes #1 \u003c/script\u003e\u003cscript\u003ewindow.pwned=1\u003c/script\u003e\u003cimg src=x onerror=window.pwned=1\u003e | cell `tick` ```\n```\n# heading\r\n[a](javascript:window.pwned=1) \u0000\u0007\b �� {{.}} ${1} \u003c!-- "
+            }
+          ]
+        }
+      ],
+      "versions": [
+        "1.0.1",
+        "1.1.0",
+        "9.9.9\u001b[31mred\u001b[0m \u001b]8;;http://evil.example\u0007link\u001b]8;;\u0007 \u009b2J \u202egnp.exe\u202c \u200b@octocat fixes #1 \u003c/script\u003e\u003cscript\u003ewindow.pwned=1\u003c/script\u003e\u003cimg src=x onerror=window.pwned=1\u003e | cell `tick` ```\n```\n# heading\r\n[a](javascript:window.pwned=1) \u0000\u0007\b �� {{.}} ${1} \u003c!-- "
+      ],
+      "database_specific": {
+        "whichver_undetermined": [
+          "1.1.1"
+        ]
+      }
+    }
+  ]
+}

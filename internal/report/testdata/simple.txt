@@ -1,0 +1,21 @@
+Affected: >= 1.1.2, < 1.3.1   fixed in 1.3.1
+
+npm:deep-merge
+Of 19 releases, 8 are affected and 11 are not (in 2 of them the feature does not
+exist).
+
+Published advisory GHSA-7x4f-2q3p-9w8m
+  The advisory is right about every release.
+  It says: >= 1.1.2, < 1.3.1
+  https://github.com/advisories/GHSA-7x4f-2q3p-9w8m
+
+Releases, oldest to newest on each line
+  1.0  --.     not affected
+  1.1  ..XX    affected from 1.1.2
+  1.2  XXXXX   affected
+  1.3  X..     fixed in 1.3.1
+  2.0  ....    not affected
+  Key: X affected; . not affected; - feature absent
+
+Made by whichver 0.1.0 on 2026-12-20 in 3m42s. Each release ran with the
+dependencies that were current when it was published.

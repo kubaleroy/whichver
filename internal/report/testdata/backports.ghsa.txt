@@ -1,0 +1,26 @@
+Affected product 1 of 4
+Ecosystem:         npm
+Package name:      @acme/config-loader
+Affected versions: >= 1.9.2, < 1.9.7
+Patched versions:  1.9.7
+
+Affected product 2 of 4
+Ecosystem:         npm
+Package name:      @acme/config-loader
+Affected versions: >= 2.0.0, < 2.1.12
+Patched versions:  2.1.12
+Note, not for the form: Inside this range, 1 release could not be determined (2.0.4).
+
+Affected product 3 of 4
+Ecosystem:         npm
+Package name:      @acme/config-loader
+Affected versions: >= 2.2.0, < 3.0.10
+Patched versions:  3.0.10
+Note, not for the form: Inside this range, 1 release could not be determined (2.2.2).
+Note, not for the form: The fix may be older than 3.0.10: 1 release could not be determined (3.0.9).
+
+Affected product 4 of 4
+Ecosystem:         npm
+Package name:      @acme/config-loader
+Affected versions: >= 3.1.0, < 4.0.6
+Patched versions:  4.0.6

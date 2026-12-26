@@ -1,0 +1,26 @@
+Affected product 1 of 4
+Ecosystem:         npm
+Package name:      left-to-right
+Affected versions: >= 2.4.0, < 2.9.7
+Patched versions:  2.9.7
+Note, not for the form: Inside this range, 1 release could not be determined (2.6.5).
+
+Affected product 2 of 4
+Ecosystem:         npm
+Package name:      left-to-right
+Affected versions: >= 3.0.0, < 3.9.7
+Patched versions:  3.9.7
+Note, not for the form: Inside this range, 1 release could not be determined (3.9.5).
+
+Affected product 3 of 4
+Ecosystem:         npm
+Package name:      left-to-right
+Affected versions: >= 4.0.0, < 4.9.7
+Patched versions:  4.9.7
+
+Affected product 4 of 4
+Ecosystem:         npm
+Package name:      left-to-right
+Affected versions: >= 5.0.0, < 5.4.0
+Patched versions:  5.4.0
+Note, not for the form: Inside this range, 1 release could not be determined (5.2.5).

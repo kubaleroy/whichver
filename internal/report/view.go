@@ -172,9 +172,6 @@ func newView(r *model.Report) *view {
 
 func viewRange(iv model.Interval, index map[string]int) rangeView {
 	rv := rangeView{Text: clean(ranges.Text(iv)), Fixed: clean(ranges.Patched(iv))}
-	if iv.FromStart {
-		rv.Notes = append(rv.Notes, fmt.Sprintf("%s is the oldest release tested, so the problem may be older than that.", clean(iv.Introduced)))
-	}
 	first, okFirst := index[iv.Introduced]
 	last, okLast := index[iv.LastAffected]
 	var before, inside, after []string
@@ -189,7 +186,11 @@ func viewRange(iv model.Interval, index map[string]int) rangeView {
 			inside = append(inside, u)
 		}
 	}
-	if len(before) > 0 {
+	if iv.FromStart && len(before) == 0 {
+		rv.Notes = append(rv.Notes, fmt.Sprintf("It has been affected since the oldest release tested, %s.", clean(iv.Introduced)))
+	} else if iv.FromStart {
+		rv.Notes = append(rv.Notes, fmt.Sprintf("Nothing older than %s is proven safe: %s.", clean(iv.Introduced), undetermined(before, index)))
+	} else if len(before) > 0 {
 		rv.Notes = append(rv.Notes, fmt.Sprintf("The problem may start before %s: %s.", clean(iv.Introduced), undetermined(before, index)))
 	}
 	if len(inside) > 0 {
@@ -376,23 +377,29 @@ func (v *view) words(r *model.Report, index map[string]int) {
 	case unknown > 0:
 		v.Headline = fmt.Sprintf("No affected release was found, but %d of %s could not be determined.", unknown, releases(v.Total))
 	default:
-		v.Headline = fmt.Sprintf("No release is affected. All %s were checked.", releases(v.Total))
+		v.Headline = fmt.Sprintf("No release is affected, out of %d.", v.Total)
 		if v.Total == 1 {
 			v.Headline = "The only release is not affected."
 		}
 	}
+	if bad+unknown+v.Count[model.Absent] > 0 {
+		v.Summary = summary(v.Total, bad, safe, v.Count[model.Absent], unknown)
+	}
+	if v.Inferred > 0 {
+		v.Notes = append(v.Notes, fmt.Sprintf("Fast mode: %s not run. Their verdict is taken from the releases around them.",
+			plural(v.Inferred, "release was", "releases were")))
+	}
+}
+
+func summary(total, bad, safe, absent, unknown int) string {
 	parts := []string{fmt.Sprintf("%d %s affected", bad, isAre(bad)), fmt.Sprintf("%d %s not", safe, isAre(safe))}
-	if n := v.Count[model.Absent]; n > 0 {
+	if n := absent; n > 0 {
 		parts[1] += fmt.Sprintf(" (in %d of them the feature does not exist)", n)
 	}
 	if unknown > 0 {
 		parts = append(parts, fmt.Sprintf("%d could not be determined", unknown))
 	}
-	v.Summary = fmt.Sprintf("Of %s, %s and %s.", releases(v.Total), strings.Join(parts[:len(parts)-1], ", "), parts[len(parts)-1])
-	if v.Inferred > 0 {
-		v.Notes = append(v.Notes, fmt.Sprintf("Fast mode: %s not run. Their verdict is taken from the releases around them.",
-			plural(v.Inferred, "release was", "releases were")))
-	}
+	return fmt.Sprintf("Of %s, %s and %s.", releases(total), strings.Join(parts[:len(parts)-1], ", "), parts[len(parts)-1])
 }
 
 func (v *view) unknown(r *model.Report) {

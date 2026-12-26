@@ -1,0 +1,6 @@
+No releases were tested, so there is no answer.
+
+npm:ghost
+
+Made by whichver 0.1.0 on 2026-12-20 in 3m42s. Each release ran with the
+dependencies that were current when it was published.

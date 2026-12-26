@@ -1,0 +1,12 @@
+No release is affected, out of 11.
+
+npm:tidy
+
+Releases, oldest to newest on each line
+  1.0  ......   not affected
+  1.1  ....     not affected
+  2.0  .        not affected
+  Key: . not affected
+
+Made by whichver 0.1.0 on 2026-12-20 in 3m42s. Each release ran with the
+dependencies that were current when it was published.
