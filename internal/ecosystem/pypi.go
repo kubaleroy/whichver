@@ -253,7 +253,8 @@ func (pypi) Runtimes(r model.Release) []Runtime {
 	if len(three) > 1 {
 		order = append(order, three[1])
 	}
-	if len(order) > 2 && (!sdist || order[2].wheel) && order[0].wheel {
+	if len(order) > 2 && (order[0].wheel || py2 && !order[2].wheel) {
+		// What fails on both sides of that divide rarely works on the next version.
 		order = order[:2]
 	}
 	var out []Runtime

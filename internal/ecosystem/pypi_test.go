@@ -89,7 +89,7 @@ func TestWheelFits(t *testing.T) {
 func TestPypiRuntimes(t *testing.T) {
 	for _, c := range []struct{ date, meta, want string }{
 		{"2012-01-01", "sdist=1", "python3.6 python2.7 python2.7-full"},
-		{"2012-01-01", "sdist=1;native=1", "python3.6-full python2.7-full python3.7-full"},
+		{"2012-01-01", "sdist=1;native=1", "python3.6-full python2.7-full"},
 		{"2016-01-01", "sdist=1;tags=py2.py3-none", "python3.6 python2.7"},
 		{"2016-01-01", "tags=py2-none", "python2.7"},
 		{"2019-10-15", "sdist=1;native=1;tags=cp36-cp36m cp37-cp37m;requires_python=>=3.5", "python3.7 python3.6"},
