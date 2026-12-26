@@ -6,6 +6,7 @@ Runs as: python -I pypi_fetch.py request.json
 """
 import ast
 import configparser
+import csv
 import hashlib
 import io
 import json
@@ -324,6 +325,17 @@ def wheelless(err):
     return list(dict.fromkeys(canonicalize_name(n) for n in names))
 
 
+def trim_record(info):
+    """Drops paths outside of SITE from the list of files that a wheel brought
+    along. uv deletes whatever is on it, and /cache is within reach."""
+    path = os.path.join(info, "RECORD")
+    with open(path, newline="", errors="replace") as h:
+        rows = [r for r in csv.reader(h) if r]
+    with open(path, "w", newline="", errors="replace") as h:
+        csv.writer(h).writerows(
+            r for r in rows if os.path.realpath(os.path.join(SITE, r[0])).startswith(SITE + "/"))
+
+
 def swap_narrow():
     """uv takes narrow-unicode wheels for Python 2.7, but the images have a wide build."""
     bad = []
@@ -335,6 +347,7 @@ def swap_narrow():
             continue
         if tags and "cp27mu" not in tags:
             name, version = d.removesuffix(".dist-info").rsplit("-", 1)
+            trim_record(os.path.join(SITE, d))
             subprocess.run(["/usr/local/bin/uv", "pip", "uninstall", "--no-config", "--target=" + SITE,
                             "--cache-dir=/cache/uv", "--python=/usr/local/bin/python3", name],
                            cwd="/tmp", check=True)
