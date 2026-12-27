@@ -6,6 +6,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strconv"
 	"strings"
@@ -130,6 +131,9 @@ container) echo '{"Running":false,"OOMKilled":true,"ExitCode":137,"StartedAt":"2
 }
 
 func TestDetectErrors(t *testing.T) {
+	if runtime.GOOS != "linux" {
+		t.Skip("checks the wording and network options used on Linux")
+	}
 	noProxy(t)
 	for _, c := range []struct{ name, info, cases, want string }{
 		{"none", "", "", "not installed"},
@@ -156,6 +160,9 @@ func TestDetectErrors(t *testing.T) {
 }
 
 func TestArgs(t *testing.T) {
+	if runtime.GOOS != "linux" {
+		t.Skip("checks the wording and network options used on Linux")
+	}
 	noProxy(t)
 	t.Setenv("HTTPS_PROXY", "http://user:hunter2@127.0.0.1:3128")
 	t.Setenv("no_proxy", "corp")

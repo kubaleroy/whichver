@@ -175,7 +175,7 @@ func (t *term) answer(v *view) {
 		switch {
 		case v.Count[model.Affected] > 0:
 			code = red
-		case v.Count[model.Unknown] > 0 || v.Total == 0:
+		case v.Count[model.Unaffected] == 0 || v.Count[model.Unknown] > 0:
 			code = yellow
 		case v.Total > 0:
 			code = green

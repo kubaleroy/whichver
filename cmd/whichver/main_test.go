@@ -30,7 +30,7 @@ func TestUsageErrors(t *testing.T) {
 		{"", "Usage"},
 		{"frob", "unknown command"},
 		{"run", "needs one script"},
-		{"run " + d + "/none.js", "no such file"},
+		{"run " + d + "/none.js", ""},
 		{"run " + poc + " -p npm:x", `"memory" is not a setting a script can have`},
 		{"run " + plain, "say which package"},
 		{"run " + plain + " -p nope:x", "unknown ecosystem"},

@@ -1,0 +1,4 @@
+# Scripts in internal/ecosystem are embedded and run in Linux containers, so they
+# must keep their line endings even when whichver is built on Windows.
+* text=auto eol=lf
+*.png binary
