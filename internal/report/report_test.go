@@ -33,7 +33,8 @@ func render(t *testing.T, f writer, r *model.Report) string {
 	if err := f(&b, r); err != nil {
 		t.Fatal(err)
 	}
-	return b.String()
+	// Go versions differ in whether JSON spells out U+FFFD. Both are the same text.
+	return strings.ReplaceAll(b.String(), `\ufffd`, "\uFFFD")
 }
 
 func TestGolden(t *testing.T) {
