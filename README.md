@@ -1,5 +1,7 @@
 # whichver
 
+> **Made with AI:** Unfortunately, this project was largely made by an AI, Anthropic's Claude Opus 5.6, and not written by hand by a person. I know some people are strongly against that, and I'm sorry if that includes you. I'd rather be open about it.
+
 **Which published versions of this package have this bug?** Write a small script that shows the bug. Whichver runs it against every release of the package, in a sandbox, and tells you.
 
 ```
