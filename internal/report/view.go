@@ -384,6 +384,9 @@ func (v *view) words(r *model.Report, index map[string]int) {
 		v.Headline = "Affected: " + strings.Join(runs(vs, index), ", ") + "."
 	case unknown == v.Total:
 		v.Headline = fmt.Sprintf("No answer: none of the %s could be determined.", releases(v.Total))
+	case v.Count[model.Unaffected] == 0:
+		// A misspelt name looks just like a feature that no release has.
+		v.Headline = "No answer: the script found the feature in none of the releases. Check the name it looks for."
 	case unknown > 0:
 		v.Headline = fmt.Sprintf("No affected release was found, but %d of %s could not be determined.", unknown, releases(v.Total))
 	default:
