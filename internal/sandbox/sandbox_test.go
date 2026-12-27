@@ -190,7 +190,7 @@ func TestArgs(t *testing.T) {
 			t.Errorf("no %s in %q", want, a)
 		}
 	}
-	if tail := a[len(a)-4:]; !slices.Equal(tail, []string{"--entrypoint=cmd", "img", "--privileged", "-v"}) {
+	if tail := a[len(a)-8:]; !slices.Equal(tail, []string{"--entrypoint=/bin/sh", "img", "-c", linger, "sh", "cmd", "--privileged", "-v"}) {
 		t.Errorf("tail %q", tail)
 	}
 	n := build(Spec{Network: true, Trusted: true})

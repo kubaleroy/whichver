@@ -181,6 +181,19 @@ func (s Spec) withDefaults() (Spec, error) {
 // proxyVars are the variables that engine clients and tools use for proxies.
 var proxyVars = []string{"HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "FTP_PROXY", "NO_PROXY"}
 
+// linger runs the program and keeps the container for a moment if anything in
+// it was killed for lack of memory. With cgroup v2, docker reads about that
+// from the container's cgroup, and never hears of it if the container is gone
+// first: without this, a quarter of such runs looked like a plain exit 137.
+// The shell's own messages, such as "Killed", are not the program's output.
+const linger = `exec 3>&2 2>/dev/null
+"$@" 2>&3 3>&-
+c=$?
+while read -r k n; do
+	[ "$k" = oom_kill ] && [ "$n" != 0 ] && sleep 0.5
+done </sys/fs/cgroup/memory.events
+exit $c`
+
 // args builds the command line of a validated Spec. Secrets are not on it,
 // because other users of the machine can read it.
 func (e *engine) args(s Spec, name string) []string {
@@ -266,6 +279,10 @@ func (e *engine) args(s Spec, name string) []string {
 		a = append(a, "--mount="+e.mount(m))
 	}
 	// The image's own entrypoint must not reinterpret the command.
+	if !e.podman {
+		a = append(a, "--entrypoint=/bin/sh", s.Image, "-c", linger, "sh")
+		return append(a, s.Argv...)
+	}
 	a = append(a, "--entrypoint="+s.Argv[0], s.Image)
 	return append(a, s.Argv[1:]...)
 }

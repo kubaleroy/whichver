@@ -211,14 +211,20 @@ func TestE2EExitCodes(t *testing.T) {
 
 func TestE2EOutOfMemory(t *testing.T) {
 	e := e2e(t)
-	o := sh(t, e, "echo before; tail /dev/zero", func(s *Spec) { s.MemoryMB = 64 })
-	if b, _ := os.ReadFile("/sys/fs/cgroup/cgroup.controllers"); e.podman && len(b) == 0 {
+	b, _ := os.ReadFile("/sys/fs/cgroup/cgroup.controllers")
+	silent := e.podman && len(b) == 0
+	if silent {
 		t.Log("podman does not report lack of memory with cgroup v1")
-	} else if !o.OOMKilled || o.TimedOut || string(o.Stdout) != "before\n" {
-		t.Errorf("%+v", o)
+	}
+	// Repeated, because the report used to get lost in some of the runs.
+	for i := 0; i < 20 && !silent; i++ {
+		o := sh(t, e, "echo before; tail /dev/zero", func(s *Spec) { s.MemoryMB = 64 })
+		if !o.OOMKilled || o.ExitCode != 137 || o.TimedOut || string(o.Stdout) != "before\n" {
+			t.Fatalf("run %d: %+v", i, o)
+		}
 	}
 	// A full /tmp is a full disk, not lack of memory.
-	o = sh(t, e, "dd if=/dev/zero of=/tmp/x bs=1M count=1000; echo rc=$?", func(s *Spec) { s.MemoryMB = 64 })
+	o := sh(t, e, "dd if=/dev/zero of=/tmp/x bs=1M count=1000; echo rc=$?", func(s *Spec) { s.MemoryMB = 64 })
 	if o.OOMKilled || !strings.Contains(string(o.Stderr), "No space left") {
 		t.Errorf("%+v %s", o, o.Stderr)
 	}
