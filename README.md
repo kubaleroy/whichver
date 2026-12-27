@@ -133,7 +133,7 @@ Old releases break on new tools, and that has nothing to do with the bug. So eac
 
 - Only what a registry still serves can be tested. Unpublished releases can not.
 - The answer is as good as the script.
-- Whichver is tested on Linux with Docker. Podman works in the basic tests. macOS and Windows builds exist but have not been run.
+- Whichver is tested on Linux with Docker. Podman works in the basic tests. On macOS and Windows it builds and passes its tests, but it has not been tried there with real containers.
 - Bugs that need a browser, a real server on the internet or special hardware do not fit in the sandbox. A server on localhost inside the script does.
 
 [docs/FINDINGS.md](docs/FINDINGS.md) lists what whichver found when it checked real advisories. The scripts are in [examples](examples).

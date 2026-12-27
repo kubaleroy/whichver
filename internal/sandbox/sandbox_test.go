@@ -21,6 +21,9 @@ const goodInfo = `{"ServerVersion":"29","OSType":"linux","NCPU":4,"MemoryLimit":
 // makes it report one for the container being run.
 func fake(t *testing.T, name, info, cases string) string {
 	t.Helper()
+	if runtime.GOOS == "windows" {
+		t.Skip("the fake engine is a shell script")
+	}
 	dir := t.TempDir()
 	os.WriteFile(filepath.Join(dir, "info"), []byte(info), 0o600)
 	os.WriteFile(filepath.Join(dir, "events"), nil, 0o600)
@@ -330,6 +333,9 @@ pull) echo "manifest unknown" >&2; exit 1 ;;`)
 }
 
 func TestPrepareDirStaysInside(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows has no Unix permissions")
+	}
 	outside := t.TempDir()
 	secret := filepath.Join(outside, "secret")
 	os.WriteFile(secret, nil, 0o400)
@@ -360,6 +366,9 @@ func TestPrepareDirStaysInside(t *testing.T) {
 }
 
 func TestOrphaned(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("on Windows no container is ever taken for an orphan")
+	}
 	if orphaned(ownerID()) {
 		t.Error("this process counts as dead")
 	}

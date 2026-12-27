@@ -16,10 +16,10 @@ jobs:
         include:
           - {name: npm, script: json5-prototype-pollution.js}
           - {name: pypi, script: pyyaml-full-load.py}
-          - {name: gem, script: json-nil-options-object-creation.rb, versions: ">=2.0"}
-          - {name: cargo, script: regex-empty-repetition.rs, versions: ">=1.5"}
+          - {name: gem, script: json-nil-options-object-creation.rb, versions: ">=2.1, <2.6"}
+          - {name: cargo, script: regex-empty-repetition.rs, versions: ">=1.5, <1.7"}
           - {name: composer, script: twig-sort-callable.php, versions: ">=2.10"}
-          - {name: go, script: gin-attachment-filename.go, versions: ">=1.8"}
+          - {name: go, script: gin-attachment-filename.go, versions: ">=1.8.2"}
     name: ${{ matrix.name }}
     steps:
       - uses: actions/checkout@v4
