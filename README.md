@@ -41,7 +41,7 @@ Bisecting tools find one version where good turned to bad. Real packages fix a b
 
 ## Start
 
-You need Docker or Podman, and Go 1.24 or newer to build.
+You need Docker or Podman. Download the file for your system from the [releases page](https://github.com/kubaleroy/whichver/releases) and rename it to `whichver` (on Linux and macOS, also run `chmod +x whichver`), or build it with Go 1.24 or newer:
 
 ```
 go build ./cmd/whichver
